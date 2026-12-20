@@ -111,7 +111,7 @@ function mostrar(){
   const pecas = PECAS.filter(p=>p.secao===secaoAtual);
   document.getElementById("vazio").hidden = pecas.length>0;
   grade.innerHTML = pecas.map((p,i)=>{
-    const tamanhos = Object.keys(p.tamanhos);
+    const tamanhos = ["PP","P","M","G","GG"].filter(tam=>p.tamanhos[tam]);
     const opcoes = tamanhos.map(t=>`<option value="${t}">${t} — ${brl(p.tamanhos[t])}</option>`).join("");
     const horas = horariosDoDia(new Date().toISOString().slice(0,10)).map(h=>`<option>${h}</option>`).join("");
     return `<article class="peca">
