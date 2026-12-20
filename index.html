@@ -10,9 +10,33 @@
   header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:28px 16px}
   header h1{margin:0;font-size:30px} header p{margin:6px 0 0;opacity:.95}
   #logoLoja{max-height:150px;max-width:85%;object-fit:contain;border-radius:16px}
-  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 12px 4px;max-width:640px;margin:0 auto}
-  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 6px;font-size:14px;cursor:pointer;font-weight:600}
-  nav button.ativo{background:var(--lilas);color:#fff}
+  .barraMenu{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+    background:rgba(250,245,255,.96);backdrop-filter:blur(6px);padding:10px 14px;
+    border-bottom:1.5px solid #e6d7f7}
+  .botaoMenu{position:relative;background:var(--lilas-escuro);color:#fff;border:0;border-radius:12px;
+    width:52px;height:52px;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto}
+  .badgeMenu{position:absolute;top:-7px;right:-7px;background:#c2185b;color:#fff;border-radius:999px;
+    min-width:22px;height:22px;padding:0 5px;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .tituloSecao{font-size:19px;font-weight:800;color:var(--lilas-escuro);margin:0}
+  #fundoMenu{position:fixed;inset:0;background:rgba(61,43,82,.45);z-index:40}
+  #menuLateral{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);z-index:41;background:#fff;
+    box-shadow:4px 0 24px rgba(123,79,166,.3);padding:18px 16px 30px;overflow-y:auto;
+    transform:translateX(-105%);transition:transform .28s ease}
+  #menuLateral.aberto{transform:translateX(0)}
+  #menuLateral .menuTopo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #menuLateral .menuTopo strong{color:var(--lilas-escuro);font-size:19px}
+  #menuLateral .fecharMenu{background:#efe4fb;color:var(--lilas-escuro);border:0;border-radius:10px;
+    width:40px;height:40px;font-size:20px;cursor:pointer}
+  #menuLateral h3{color:var(--lilas-escuro);font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:20px 4px 8px}
+  #menuLateral button.itemMenu{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+    text-align:left;background:#faf5ff;border:1.5px solid #e6d7f7;color:var(--texto);border-radius:12px;
+    padding:13px 14px;font-size:16px;font-weight:600;cursor:pointer;margin:6px 0}
+  #menuLateral button.itemMenu.ativo{background:var(--lilas);border-color:var(--lilas);color:#fff}
+  .badgeItem{background:#c2185b;color:#fff;border-radius:999px;min-width:22px;height:22px;padding:0 6px;
+    font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+  #avisoPedido{max-width:720px;margin:12px auto 0;padding:0 12px}
+  #avisoPedido .caixaAviso{background:#efe4fb;border:2px solid var(--lilas);border-radius:16px;
+    padding:14px 16px;color:var(--lilas-escuro);font-weight:700;cursor:pointer;line-height:1.45}
   #categorias{display:flex;gap:8px;overflow-x:auto;padding:12px;scrollbar-width:none}
   #categorias::-webkit-scrollbar{display:none}
   #categorias button{flex:0 0 auto;border:1.5px solid #d8c6f0;background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
@@ -100,7 +124,7 @@
     border-radius:18px;padding:18px;text-align:center;margin:14px 0}
   .coracoes{font-size:34px;letter-spacing:6px;line-height:1.5}
   .textoInfo{white-space:pre-line;line-height:1.65}
-  #areaCliente,#areaInfo,#areaAvaliacoes{max-width:720px;margin:0 auto;padding:0 12px 40px}
+  #areaCliente,#areaInfo,#areaAvaliacoes,#areaEncomenda{max-width:720px;margin:0 auto;padding:0 12px 40px}
   #entrada{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#faf5ff,#e6d7f7);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
   #entrada .caixa{max-width:420px;width:100%}
   #entrada img{max-width:88%;max-height:46vh;object-fit:contain;border-radius:20px}
@@ -114,6 +138,16 @@
   .acordeao .corpo{display:none;padding:4px 14px 14px}
   .acordeao.aberto .corpo{display:block}
   .statusPedido{display:inline-block;background:#efe4fb;color:var(--lilas-escuro);border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
+  .linhaTempo{display:flex;align-items:flex-start;margin:16px 2px 6px}
+  .linhaTempo .passo{flex:1;text-align:center;position:relative;font-size:12.5px;color:#9a86b8;font-weight:600;padding:0 2px}
+  .linhaTempo .passo::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:4px;background:#e6d7f7;z-index:0}
+  .linhaTempo .passo:first-child::before{display:none}
+  .linhaTempo .passo.feito::before{background:var(--lilas)}
+  .linhaTempo .bolinhaPasso{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;margin:0 auto 6px;
+    background:#fff;border:2.5px solid #d8c6f0;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .linhaTempo .passo.feito{color:var(--lilas-escuro)}
+  .linhaTempo .passo.feito .bolinhaPasso{background:var(--lilas);border-color:var(--lilas-escuro)}
+  .linhaTempo .passo.atual .bolinhaPasso{outline:4px solid #e6d7f7}
 </style>
 </head>
 <body>
@@ -139,17 +173,34 @@
   <h1 id="tituloLoja">Amor em Crochê 💜</h1>
   <p>Feito com a mão e com o coração · @amoremcroche_slz · São Luís</p>
 </header>
-<nav id="secoes">
-  <button data-secao="promocoes">Promoções</button>
-  <button data-secao="pronta-entrega">Pronta entrega</button>
-  <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
-  <button data-secao="inspiracoes">Inspirações ✨</button>
-  <button data-secao="fidelidade">Minha conta 💜</button>
-  <button data-secao="avaliacoes">Avaliações ⭐</button>
-  <button data-secao="informacoes">Sobre e dúvidas</button>
-</nav>
+<div class="barraMenu">
+  <button type="button" class="botaoMenu" onclick="abrirMenu()" aria-label="Abrir menu">☰<small style="display:block;font-size:11px;font-weight:700;line-height:1">Menu</small><span class="badgeMenu" id="badgeMenu" hidden>0</span></button>
+  <p class="tituloSecao" id="tituloSecao">Sob encomenda</p>
+</div>
+<div id="fundoMenu" hidden onclick="fecharMenu()"></div>
+<aside id="menuLateral" aria-label="Menu da loja">
+  <div class="menuTopo"><strong>Amor em Crochê 💜</strong>
+    <button type="button" class="fecharMenu" onclick="fecharMenu()" aria-label="Fechar menu">✕</button></div>
+  <nav id="secoes">
+    <h3>Loja</h3>
+    <button type="button" class="itemMenu" data-secao="promocoes">🏷️ Promoções</button>
+    <button type="button" class="itemMenu" data-secao="pronta-entrega">🧶 Pronta entrega</button>
+    <button type="button" class="itemMenu ativo" data-secao="sob-encomenda">✂️ Sob encomenda</button>
+    <button type="button" class="itemMenu" data-secao="inspiracoes">✨ Inspirações</button>
+    <h3>Categorias</h3>
+    <div id="menuCategorias"></div>
+    <h3>Minha área</h3>
+    <button type="button" class="itemMenu" data-secao="encomenda">📦 Minha encomenda<span class="badgeItem" id="badgeEncomenda" hidden>0</span></button>
+    <button type="button" class="itemMenu" data-secao="fidelidade">👤 Minha conta</button>
+    <button type="button" class="itemMenu" data-secao="fidelidade">💜 Meu cartão fidelidade</button>
+    <button type="button" class="itemMenu" data-secao="avaliacoes">⭐ Avaliações</button>
+    <button type="button" class="itemMenu" data-secao="informacoes">ℹ️ Sobre e dúvidas</button>
+  </nav>
+</aside>
+<div id="avisoPedido" hidden></div>
 <div id="busca"><input id="campoBusca" type="search" placeholder="🔎 Buscar peça... ex.: vestido, chaveiro, tapete" oninput="buscarPeca()"></div>
 <div id="categorias"></div>
+<div id="areaEncomenda" hidden></div>
 <div id="areaCliente" hidden></div>
 <div id="areaInfo" hidden></div>
 <div id="areaAvaliacoes" hidden></div>
@@ -185,7 +236,34 @@ function entrarLoja(){
   if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca seu nome e sobrenome para entrar 💜"); return; }
   salvarIdentidade(nome); fecharEntrada(); mostrar();
 }
-function fecharEntrada(){ document.getElementById("entrada").style.display="none"; }
+function fecharEntrada(){ document.getElementById("entrada").style.display="none"; verificarNotificacoes(); }
+function abrirMenu(){
+  document.getElementById("menuLateral").classList.add("aberto");
+  document.getElementById("fundoMenu").hidden = false;
+}
+function fecharMenu(){
+  document.getElementById("menuLateral").classList.remove("aberto");
+  document.getElementById("fundoMenu").hidden = true;
+}
+const TITULOS_SECAO = {"promocoes":"Promoções","pronta-entrega":"Pronta entrega",
+  "sob-encomenda":"Sob encomenda","inspiracoes":"Inspirações ✨","encomenda":"Minha encomenda 📦",
+  "fidelidade":"Minha conta 💜","avaliacoes":"Avaliações ⭐","informacoes":"Sobre e dúvidas"};
+function irCategoriaMenu(categoria){
+  const secoesLoja = ["promocoes","pronta-entrega","sob-encomenda","inspiracoes"];
+  irSecao(secoesLoja.includes(secaoAtual) ? secaoAtual : "sob-encomenda", categoria);
+}
+function irSecao(secao, categoria){
+  secaoAtual = secao;
+  categoriaAtual = categoria || "Todas";
+  document.querySelectorAll("#secoes button[data-secao]").forEach(b=>
+    b.classList.toggle("ativo", b.dataset.secao===secao && !categoria));
+  const titulo = document.getElementById("tituloSecao");
+  if(titulo) titulo.textContent = categoria || TITULOS_SECAO[secao] || "Amor em Crochê";
+  fecharMenu();
+  desenharCategorias();
+  mostrar();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
 function trocarNomeEntrada(){
   document.getElementById("entradaVolta").hidden = true;
   document.getElementById("entradaForm").hidden = false;
@@ -372,6 +450,13 @@ function desenharCategorias(){
   document.getElementById("categorias").innerHTML = todas.map(c =>
     `<button class="${c===categoriaAtual?"ativo":""}" onclick="filtrarCategoria(this)" data-categoria="${esc(c)}">${esc(c)}</button>`
   ).join("");
+  const menuCats = document.getElementById("menuCategorias");
+  if(menuCats){
+    const catsLoja = [...new Set(PECAS.map(p=>p.categoria).filter(Boolean))];
+    menuCats.innerHTML = catsLoja.length ? catsLoja.map(c =>
+      `<button type="button" class="itemMenu${c===categoriaAtual?" ativo":""}" onclick="irCategoriaMenu(this.dataset.categoria)" data-categoria="${esc(c)}">${esc(c)}</button>`
+    ).join("") : `<p style="margin:4px 6px;color:#7b4fa6">As categorias aparecem aqui 💜</p>`;
+  }
 }
 function filtrarCategoria(botao){
   categoriaAtual = botao.dataset.categoria;
@@ -522,13 +607,15 @@ function buscarPeca(){
   mostrar();
 }
 function mostrar(){
-  const especial = ["fidelidade","informacoes","avaliacoes"].includes(secaoAtual);
+  const especial = ["fidelidade","informacoes","avaliacoes","encomenda"].includes(secaoAtual);
+  document.getElementById("areaEncomenda").hidden = secaoAtual!=="encomenda";
   document.getElementById("areaCliente").hidden = secaoAtual!=="fidelidade";
   document.getElementById("areaInfo").hidden = secaoAtual!=="informacoes";
   document.getElementById("areaAvaliacoes").hidden = secaoAtual!=="avaliacoes";
   document.getElementById("grade").style.display = especial ? "none" : "";
   document.getElementById("categorias").style.display = especial ? "none" : "";
   document.getElementById("busca").style.display = especial ? "none" : "";
+  if(secaoAtual==="encomenda"){ mostrarEncomenda(); return; }
   if(secaoAtual==="fidelidade"){ mostrarFidelidade(); return; }
   if(secaoAtual==="informacoes"){ mostrarInformacoes(); return; }
   if(secaoAtual==="avaliacoes"){ mostrarAvaliacoesGerais(); return; }
@@ -1158,11 +1245,109 @@ function relacionadasHtml(p, i){
 function irParaPeca(nome, secao){
   secaoAtual = secao; categoriaAtual = "Todas"; BUSCA = "";
   const campo = document.getElementById("campoBusca"); if(campo) campo.value = "";
-  document.querySelectorAll("#secoes button").forEach(b=>
+  document.querySelectorAll("#secoes button[data-secao]").forEach(b=>
     b.classList.toggle("ativo", b.dataset.secao===secao));
+  const titulo = document.getElementById("tituloSecao");
+  if(titulo) titulo.textContent = TITULOS_SECAO[secao] || "Amor em Crochê";
   desenharCategorias(); mostrar();
   const idx = (window._pecasVisiveis||[]).findIndex(p=>p.nome===nome);
   if(idx>=0) abrirPeca(idx, {target:document.body});
+}
+
+/* ===== Minha encomenda + notificações de andamento ===== */
+const ROTULO_STATUS = {"em-producao":"🧶 Em andamento","pronto":"🎉 Pronto para retirada",
+  "retirado":"✅ Concluído","concluido":"✅ Concluído","cancelado":"Cancelado"};
+function etapaStatus(status){
+  if(status==="pronto") return 1;
+  if(status==="retirado" || status==="concluido") return 2;
+  return 0;
+}
+function linhaTempoHtml(status){
+  const etapa = etapaStatus(status);
+  const passos = [["🧶","Em andamento"],["🎉","Pronto para retirada"],["✅","Concluído"]];
+  return `<div class="linhaTempo">` + passos.map((passo,idx)=>
+    `<div class="passo${idx<=etapa?" feito":""}${idx===etapa?" atual":""}">
+       <div class="bolinhaPasso">${passo[0]}</div>${passo[1]}</div>`).join("") + `</div>`;
+}
+function dataBonita(iso){
+  if(!iso) return "";
+  const d = new Date(String(iso).slice(0,10) + "T12:00:00");
+  return isNaN(d) ? "" : d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function periodoRetirada(pedido){
+  const m = String(pedido.tamanho||"").match(/retirada\s+(manhã|tarde|noite)/i);
+  return m ? m[1].toLowerCase() : "";
+}
+function mostrarEncomenda(){
+  document.getElementById("areaEncomenda").innerHTML = `
+    <div class="infoBox"><h3>Minha encomenda 📦</h3>
+    <p>Acompanhe aqui como está sua encomenda: em andamento, pronta para retirada ou concluída 💜</p>
+    <label>Nome e sobrenome<input type="text" id="nomeEncomenda" placeholder="Ex.: Maria Silva" value="${esc(nomeSalvo())}"></label>
+    <button type="button" class="copiarPix" onclick="consultarEncomenda()">Acompanhar minha encomenda</button>
+    <div id="resultadoEncomenda"></div></div>`;
+  if(nomeSalvo().split(" ").filter(Boolean).length>=2) consultarEncomenda();
+}
+async function consultarEncomenda(){
+  const nome = document.getElementById("nomeEncomenda").value.trim().replace(/\s+/g," ");
+  if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca nome e sobrenome 💜"); return; }
+  salvarIdentidade(nome);
+  const cliente = await buscarCliente(nome);
+  const caixa = document.getElementById("resultadoEncomenda");
+  if(!cliente.meusPedidos.length){
+    caixa.innerHTML = "<p>Você ainda não tem encomenda por aqui 💜 Quando pedir uma peça, ela aparece aqui para acompanhar.</p>";
+    return;
+  }
+  caixa.innerHTML = cliente.meusPedidos.map(p=>{
+    const periodo = periodoRetirada(p);
+    const data = dataBonita(p.retirada_em);
+    return `<div class="avaliacao"><strong>${esc(p.peca_nome)}</strong> — ${brl(p.valor)}<br>
+      ${p.tamanho ? esc(p.tamanho) + "<br>" : ""}
+      ${data ? "📅 Retirada combinada: " + esc(data) + (periodo ? ", no período da " + esc(periodo) : "") + "<br>" : ""}
+      <span class="statusPedido">${ROTULO_STATUS[p.status]||esc(p.status)}</span>
+      ${linhaTempoHtml(p.status)}</div>`;
+  }).join("");
+  marcarStatusVistos(cliente.meusPedidos);
+}
+function statusVistos(){
+  try{ return JSON.parse(localStorage.getItem("amorStatusVistos")||"{}"); }catch(e){ return {}; }
+}
+function marcarStatusVistos(pedidos){
+  const vistos = statusVistos();
+  (pedidos||[]).forEach(p=>{ if(p.id) vistos[p.id] = p.status; });
+  try{ localStorage.setItem("amorStatusVistos", JSON.stringify(vistos)); }catch(e){}
+  atualizarBadgeNotificacoes(0);
+  const aviso = document.getElementById("avisoPedido");
+  if(aviso){ aviso.hidden = true; aviso.innerHTML = ""; }
+}
+function atualizarBadgeNotificacoes(n){
+  ["badgeMenu","badgeEncomenda"].forEach(id=>{
+    const b = document.getElementById(id);
+    if(b){ b.textContent = n; b.hidden = !n; }
+  });
+}
+async function verificarNotificacoes(){
+  const nome = nomeSalvo();
+  if(nome.split(" ").filter(Boolean).length<2) return;
+  try{
+    const cliente = await buscarCliente(nome);
+    const vistos = statusVistos();
+    const novidades = cliente.meusPedidos.filter(p=>p.id && vistos[p.id] && vistos[p.id]!==p.status);
+    atualizarBadgeNotificacoes(novidades.length);
+    const aviso = document.getElementById("avisoPedido");
+    if(aviso && novidades.length){
+      const p = novidades[0];
+      const frase = p.status==="pronto"
+        ? "🎉 Seu pedido (" + p.peca_nome + ") está pronto para retirada!"
+        : (p.status==="retirado" || p.status==="concluido")
+          ? "✅ Seu pedido (" + p.peca_nome + ") foi concluído. Obrigada pela confiança!"
+          : "🧶 Seu pedido (" + p.peca_nome + ") está em andamento.";
+      aviso.innerHTML = `<div class="caixaAviso" onclick="irSecao('encomenda')">${esc(frase)}<br>
+        <span style="font-weight:600">Toca aqui para acompanhar sua encomenda 💜</span></div>`;
+      aviso.hidden = false;
+    }
+    // Primeira visita: guarda os status atuais sem avisar de pedidos antigos
+    if(!Object.keys(vistos).length) marcarStatusVistos(cliente.meusPedidos);
+  }catch(e){}
 }
 function mostrarFidelidade(){
   const r = regrasFidelidade();
@@ -1288,13 +1473,9 @@ async function enviarAvaliacao(){
 }
 
 document.getElementById("secoes").addEventListener("click", e=>{
-  if(e.target.tagName!=="BUTTON") return;
-  document.querySelectorAll("#secoes button").forEach(b=>b.classList.remove("ativo"));
-  e.target.classList.add("ativo");
-  secaoAtual = e.target.dataset.secao;
-  categoriaAtual = "Todas";
-  desenharCategorias();
-  mostrar();
+  const botao = e.target.closest("button[data-secao]");
+  if(!botao) return;
+  irSecao(botao.dataset.secao);
 });
 carregar();
 </script>
