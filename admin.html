@@ -5,14 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel — Amor em Crochê</title>
 <style>
-  :root{--lilas:#b388d9;--lilas-escuro:#7b4fa6;--fundo:#faf5ff;--texto:#3d2b52}
-  body{margin:0;font-family:system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
-  main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
-  h1{color:var(--lilas-escuro)}
-  .cartao{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 10px rgba(123,79,166,.15)}
+  :root{--lilas:#b388d9;--lilas-escuro:#7b4fa6;--fundo:#faf7fc;--texto:#3d2b52;--borda:#e9ddf5}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--fundo);color:var(--texto);line-height:1.5}
+  main{max-width:720px;margin:0 auto;padding:28px 16px 48px}
+  h1,h2,h3,.tituloSecao,#menuLateral .menuTopo strong{
+    font-family:Georgia,"Playfair Display","Times New Roman",serif;font-weight:600;letter-spacing:.01em}
+  h1{color:var(--lilas-escuro);font-size:30px;margin:0 0 4px}
+  h2{color:var(--lilas-escuro);font-size:23px;margin:0 0 10px}
+  h3{color:var(--lilas-escuro);font-size:18px}
+  .cartao{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:22px;margin:16px 0;
+    box-shadow:0 1px 4px rgba(123,79,166,.08)}
   label{display:block;margin-top:12px;font-weight:600}
-  input,select,textarea{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;font-size:16px;margin-top:4px;box-sizing:border-box;background:#fff}
-  button{background:var(--lilas);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d8c6f0;border-radius:9px;font-size:16px;
+    font-family:inherit;margin-top:5px;box-sizing:border-box;background:#fff;color:var(--texto)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--lilas);outline-offset:1px;border-color:var(--lilas)}
+  input:disabled{background:#f4eef9;color:#9a86b5}
+  button{background:var(--lilas-escuro);color:#fff;border:0;border-radius:9px;padding:13px 20px;font-size:15px;
+    font-family:inherit;font-weight:600;letter-spacing:.02em;cursor:pointer;margin-top:16px}
+  button:hover{background:#6a4291}
+  .botaoWhats{display:inline-block;background:#fff;color:var(--lilas-escuro);border:1.5px solid var(--lilas);
+    border-radius:9px;padding:10px 16px;font-size:15px;font-weight:600;text-decoration:none;margin-top:8px}
+  .botaoWhats:hover{background:#f3eafd}
+  .caixaSenha{background:#faf5ff;border:1.5px solid var(--borda);border-radius:14px;padding:6px 18px 18px;margin-top:22px}
+  .caixaSenha h3{margin:14px 0 4px}
   .status{display:flex;gap:8px;flex-wrap:wrap}
   .status button{background:#efe4fb;color:var(--lilas-escuro);padding:10px 14px}
   li{margin:10px 0}
@@ -70,9 +86,14 @@
   #menuLateral .fecharMenu{background:#efe4fb;color:var(--lilas-escuro);border:0;border-radius:10px;
     width:40px;height:40px;font-size:18px;margin:0;cursor:pointer}
   #menuLateral button.itemMenu{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
-    text-align:left;margin:8px 0 0;background:#fff;color:var(--lilas-escuro);
-    border:2px solid #e6d7f7;border-radius:14px;padding:13px 16px;font-size:16px;cursor:pointer}
-  #menuLateral button.itemMenu.ativo{background:var(--lilas);border-color:var(--lilas);color:#fff;font-weight:700}
+    text-align:left;margin:6px 0 0;background:#fff;color:var(--texto);
+    border:1px solid var(--borda);border-radius:10px;padding:12px 14px;font-size:15px;cursor:pointer}
+  #menuLateral button.itemMenu:hover{border-color:var(--lilas)}
+  #menuLateral button.itemMenu.ativo{background:#f3eafd;border-color:var(--lilas-escuro);
+    color:var(--lilas-escuro);font-weight:600}
+  .itemMenuRotulo{display:inline-flex;align-items:center;gap:11px}
+  .itemMenuRotulo svg{width:20px;height:20px;flex:0 0 auto;color:var(--lilas-escuro);
+    fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .paleta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .paleta button{margin:0;padding:9px 13px;background:#fff;color:var(--texto);border:2px solid #e6d7f7;font-size:14px;border-radius:999px}
   .paleta button.ligada{background:#efe4fb;border-color:var(--lilas-escuro);color:var(--lilas-escuro);font-weight:700}
@@ -97,19 +118,21 @@
     <div class="menuTopo"><strong>Painel 💜</strong>
       <button type="button" class="fecharMenu" onclick="fecharMenu()" aria-label="Fechar menu">✕</button></div>
     <nav id="abasPainel">
-    <button type="button" class="itemMenu ativo" data-aba="cadastro" onclick="mostrarAba('cadastro')">✏️ Cadastro</button>
-    <button type="button" class="itemMenu" data-aba="inspiracoes" onclick="mostrarAba('inspiracoes')">✨ Inspirações</button>
-    <button type="button" class="itemMenu" data-aba="minhasPecas" onclick="mostrarAba('minhasPecas')">🧶 Minhas peças</button>
-    <button type="button" class="itemMenu" data-aba="minhasCategorias" onclick="mostrarAba('minhasCategorias')">🏷️ Minhas categorias</button>
-    <button type="button" class="itemMenu" data-aba="agenda" onclick="mostrarAba('agenda')">📅 Minha agenda</button>
-    <button type="button" class="itemMenu" data-aba="logomarca" onclick="mostrarAba('logomarca')">💜 Logomarca</button>
-    <button type="button" class="itemMenu" data-aba="parceladoVista" onclick="mostrarAba('parceladoVista')">💳 Parcelado à vista</button>
-    <button type="button" class="itemMenu" data-aba="pedidos" onclick="mostrarAba('pedidos')">📦 Pedidos<span class="badge" id="badgePedidos" hidden>0</span></button>
-    <button type="button" class="itemMenu" data-aba="clientes" onclick="mostrarAba('clientes')">👤 Clientes</button>
-    <button type="button" class="itemMenu" data-aba="cupons" onclick="mostrarAba('cupons')">🎟️ Cupons</button>
-    <button type="button" class="itemMenu" data-aba="avaliacoes" onclick="mostrarAba('avaliacoes')">⭐ Avaliações</button>
-    <button type="button" class="itemMenu" data-aba="relatorios" onclick="mostrarAba('relatorios')">📊 Relatórios</button>
-    <button type="button" class="itemMenu" data-aba="configuracoes" onclick="mostrarAba('configuracoes')">⚙️ Configurações</button>
+    <button type="button" class="itemMenu ativo" data-aba="cadastro" onclick="mostrarAba('cadastro')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Cadastro</span></button>
+    <button type="button" class="itemMenu" data-aba="inspiracoes" onclick="mostrarAba('inspiracoes')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Inspirações</span></button>
+    <button type="button" class="itemMenu" data-aba="minhasPecas" onclick="mostrarAba('minhasPecas')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7 5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>Minhas peças</span></button>
+    <button type="button" class="itemMenu" data-aba="minhasCategorias" onclick="mostrarAba('minhasCategorias')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4Z"/><circle cx="7" cy="7" r="1.4"/></svg>Minhas categorias</span></button>
+    <button type="button" class="itemMenu" data-aba="agenda" onclick="mostrarAba('agenda')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>Minha agenda</span></button>
+    <button type="button" class="itemMenu" data-aba="logomarca" onclick="mostrarAba('logomarca')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg>Logomarca</span></button>
+    <button type="button" class="itemMenu" data-aba="parceladoVista" onclick="mostrarAba('parceladoVista')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Parcelado à vista</span></button>
+    <button type="button" class="itemMenu" data-aba="pedidos" onclick="mostrarAba('pedidos')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Pedidos</span><span class="badge" id="badgePedidos" hidden>0</span></button>
+    <button type="button" class="itemMenu" data-aba="clientes" onclick="mostrarAba('clientes')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Clientes</span></button>
+    <button type="button" class="itemMenu" data-aba="avisarPecaNova" onclick="mostrarAba('avisarPecaNova')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>Avisar peça nova</span></button>
+    <button type="button" class="itemMenu" data-aba="cupons" onclick="mostrarAba('cupons')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>Cupons</span></button>
+    <button type="button" class="itemMenu" data-aba="valePresente" onclick="mostrarAba('valePresente')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8s-4.5.2-4.5-2.3C7.5 3.4 12 3.6 12 8Zm0 0s4.5.2 4.5-2.3C16.5 3.4 12 3.6 12 8Z"/></svg>Vale-presente</span></button>
+    <button type="button" class="itemMenu" data-aba="avaliacoes" onclick="mostrarAba('avaliacoes')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8Z"/></svg>Avaliações</span></button>
+    <button type="button" class="itemMenu" data-aba="relatorios" onclick="mostrarAba('relatorios')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatórios</span></button>
+    <button type="button" class="itemMenu" data-aba="configuracoes" onclick="mostrarAba('configuracoes')"><span class="itemMenuRotulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Configurações</span></button>
     </nav>
   </aside>
 
@@ -138,13 +161,21 @@
       </select>
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
-    <label>Quantidade em estoque (pronta entrega) <span class="ajuda">— deixa vazio se for sob encomenda</span>
+    <label>Quantidade em estoque (pronta entrega e atacado) <span class="ajuda">— deixa vazio se for sob encomenda</span>
       <input id="estoquePeca" inputmode="numeric" placeholder="Ex.: 1"></label>
+    <div class="coresCaixa" id="caixaAtacado">
+      <h3>Atacado</h3>
+      <label class="marcador"><input type="checkbox" id="atacadoAtivo" onchange="alternarAtacado()"><span>Disponível no atacado</span></label>
+      <label>Preço de atacado (R$) <span class="ajuda">— valor de cada peça no atacado</span>
+        <input id="precoAtacado" inputmode="decimal" placeholder="Ex.: 60" disabled></label>
+      <p class="ajuda">Com o atacado ligado, a peça aparece também para compra no atacado pelo preço
+        acima. A quantidade em estoque acima vale para a pronta entrega e para o atacado.</p>
+    </div>
     <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)
       <input id="foto" type="file" accept="image/*" multiple></label>
 
     <div class="coresCaixa" id="coresCaixa">
-      <h3>Cores da peça 🎨</h3>
+      <h3>Cores da peça</h3>
       <p class="ajuda">Adiciona as cores que a cliente pode escolher, uma de cada vez: escreve o nome
         (ex.: Rosa, Azul, Amarelo), toca na bolinha para escolher o tom e, se tiver,
         coloca a <strong>foto da peça naquela cor</strong> — é a foto que mostra a cor certinha.
@@ -155,7 +186,7 @@
       <button type="button" class="adicionarCorBtn" onclick="adicionarCor()">+ Adicionar outra cor</button>
     </div>
 
-    <p class="dicaCategoria" id="dicaCategoria">Escolhe a categoria para aparecerem as informações dela 💜</p>
+    <p class="dicaCategoria" id="dicaCategoria">Escolhe a categoria para aparecerem as informações dela</p>
 
     <div class="painelCategoria" id="painel-roupa">
       <h3>Informações da roupa</h3>
@@ -219,7 +250,7 @@
     <div class="painelCategoria" id="painel-chaveiro">
       <h3>Informações do chaveiro</h3>
       <label>Modelo<input id="modeloChaveiro" placeholder="Ex.: Flor, Coração..."></label>
-      <p class="ajuda"><strong>Com ou sem pérola não muda o preço, é só um detalhe</strong> — a cliente escolhe do jeito que gostar 💜</p>
+      <p class="ajuda"><strong>Com ou sem pérola não muda o preço, é só um detalhe</strong> — a cliente escolhe do jeito que gostar</p>
       <label class="marcador"><input type="checkbox" id="perolaCom" checked><span>Com pérola</span></label>
       <label class="marcador"><input type="checkbox" id="perolaSem" checked><span>Sem pérola</span></label>
       <label class="marcador"><input type="checkbox" id="cartaoCom"><span>Com cartão personalizado</span></label>
@@ -291,13 +322,13 @@
 
   <section class="cartao" id="minhasPecas" hidden>
     <h2>Minhas peças</h2>
-    <p>Peças já salvas no site. Toca em <strong>Editar</strong> para mudar nome, valor, fotos ou o que quiser 💜</p>
+    <p>Peças já salvas no site. Toca em <strong>Editar</strong> para mudar nome, valor, fotos ou o que quiser</p>
     <ul id="lista"></ul>
   </section>
 
   <section class="cartao" id="minhasCategorias" hidden>
     <h2>Minhas categorias</h2>
-    <p>Aqui você mesma adiciona, edita e apaga as categorias da loja 💜</p>
+    <p>Aqui você mesma adiciona, edita e apaga as categorias da loja</p>
     <div id="listaCategorias"></div>
     <h3>Adicionar categoria nova</h3>
     <label>Nome da categoria<input id="novaCategoriaNome" placeholder="Ex.: Bolsa, Tiara, Saída de praia..."></label>
@@ -342,9 +373,9 @@
   </section>
 
   <section class="cartao" id="parceladoVista" hidden>
-    <h2>Compras parceladas à vista 💳</h2>
+    <h2>Compras parceladas à vista</h2>
     <p>Só as compras no <strong>parcelado à vista sem cartão</strong>: você marca cada parcela paga
-      e manda a cobrança para a cliente. Ela só recebe a peça quando terminar de pagar 💜</p>
+      e manda a cobrança para a cliente. Ela só recebe a peça quando terminar de pagar</p>
     <div id="listaParcelados"></div>
   </section>
 
@@ -355,7 +386,7 @@
 
   <section class="cartao" id="clientes" hidden>
     <h2>Clientes</h2>
-    <p>Aqui você vê quantas compras cada cliente já fez com você, para caprichar nos mimos da sacolinha 💜</p>
+    <p>Aqui você vê quantas compras cada cliente já fez com você, para caprichar nos mimos da sacolinha</p>
     <label>Buscar cliente<input id="buscaCliente" placeholder="Escreve o nome" oninput="desenharClientes()"></label>
     <div id="listaClientes"></div>
   </section>
@@ -363,7 +394,7 @@
   <section class="cartao" id="inspiracoes" hidden>
     <h2>Inspirações</h2>
     <p>Aqui você coloca as ideias de peças para as clientes verem. Não precisa de preço:
-      a cliente toca na inspiração, escolhe a cor e pede o <strong>orçamento no WhatsApp</strong> 💜</p>
+      a cliente toca na inspiração, escolhe a cor e pede o <strong>orçamento no WhatsApp</strong></p>
     <label>Nome da inspiração<input id="inspNome" placeholder="Ex.: Biquíni de flor"></label>
     <label>Categoria
       <select id="inspCategoria"><option value="">Escolhe a categoria</option></select>
@@ -374,7 +405,7 @@
     <label>Fotos da inspiração (pode escolher várias)
       <input id="inspFoto" type="file" accept="image/*" multiple></label>
     <div class="coresCaixa">
-      <h3>Cores da linha 🎨</h3>
+      <h3>Cores da linha</h3>
       <p class="ajuda">Toca nas cores para <strong>ligar</strong> as que você tem ou consegue fazer,
         e toca de novo para desligar. A cliente vai poder tocar na cor e ver como a peça fica:
         se você colocar a <strong>foto naquela cor</strong>, aparece a foto de verdade; sem foto,
@@ -396,7 +427,7 @@
   <section class="cartao" id="cupons" hidden>
     <h2>Cupons de desconto</h2>
     <p>Cria um cupom para divulgar no Instagram. Com cupom ativo para <strong>todas as peças</strong>,
-      os preços da loja já aparecem com desconto automaticamente 💜</p>
+      os preços da loja já aparecem com desconto automaticamente</p>
     <label>Código do cupom<input id="cupomCodigo" placeholder="Ex.: HOJE30"></label>
     <div class="linhaTamanhos">
       <label>Desconto (%)<input id="cupomPct" inputmode="decimal" placeholder="Ex.: 30"></label>
@@ -412,7 +443,7 @@
 
   <section class="cartao" id="avaliacoes" hidden>
     <h2>Avaliações das clientes</h2>
-    <p>Coloca aqui o elogio que a cliente mandou: aparece na loja e passa confiança 💜</p>
+    <p>Coloca aqui o elogio que a cliente mandou: aparece na loja e passa confiança</p>
     <label>Nome da cliente<input id="avNome" placeholder="Ex.: Maria Silva"></label>
     <label>Peça (nome igual ao cadastro, ou deixa vazio para avaliação geral)<input id="avPeca" placeholder="Ex.: Vestido Dourado"></label>
     <label>Estrelas
@@ -428,6 +459,36 @@
     <h2>Relatório de vendas</h2>
     <div class="relatorio" id="relatorioVendas"></div>
     <p class="ajuda">Conta os pedidos que entraram pelo site. Pedido cancelado não entra no total.</p>
+  </section>
+
+  <section class="cartao" id="avisarPecaNova" hidden>
+    <h2>Avisar peça nova</h2>
+    <p>Escolhe a peça que acabou de chegar (ou escreve o nome) e avisa no WhatsApp
+      só as clientes que aceitaram receber novidades e promoções.</p>
+    <label>Peça nova
+      <select id="avisoPecaSelect" onchange="desenharAvisoClientes()">
+        <option value="">Escolhe uma peça recente</option>
+      </select>
+    </label>
+    <label>Ou escreve o nome da peça
+      <input id="avisoPecaNome" placeholder="Ex.: Top Olho Grego" oninput="desenharAvisoClientes()"></label>
+    <p id="avisoContagem"></p>
+    <div id="listaAvisoClientes"></div>
+    <p id="msgAviso"></p>
+  </section>
+
+  <section class="cartao" id="valePresente" hidden>
+    <h2>Vale-presente</h2>
+    <h3>Valores oferecidos no site</h3>
+    <label>Valores do vale-presente (R$, separados por vírgula)
+      <input id="cfgValeValores" inputmode="decimal" placeholder="Ex.: 50, 100, 150, 200"></label>
+    <p class="ajuda">São os valores que a cliente pode escolher ao comprar um vale-presente no site.</p>
+    <button onclick="salvarValeValores()">Salvar valores do vale</button>
+    <p id="msgValeConfig"></p>
+    <h3>Vales comprados</h3>
+    <p id="valeContagem"></p>
+    <div id="listaVales"></div>
+    <p id="msgVales"></p>
   </section>
 
   <section class="cartao" id="configuracoes" hidden>
@@ -455,7 +516,7 @@
       <label>Cupom de (%)<input id="cfgCupomPct" inputmode="decimal" value="10"></label>
       <label>Válido por (dias úteis)<input id="cfgCupomDias" inputmode="numeric" value="5"></label>
     </div>
-    <h3>Cupom de aniversário 🎂</h3>
+    <h3>Cupom de aniversário</h3>
     <label class="marcador"><input type="checkbox" id="cfgAnivAtivo" checked><span>Cupom de aniversário ligado</span></label>
     <label>Desconto no mês do aniversário (%)<input id="cfgAnivPct" inputmode="decimal" value="15"></label>
     <p class="ajuda">A cliente cadastra a data de nascimento em Minha conta. No mês do aniversário dela,
@@ -465,9 +526,17 @@
     <label>Como funciona a encomenda<textarea id="cfgComoFunciona" rows="4"></textarea></label>
     <label>Cuidados com a peça<textarea id="cfgCuidados" rows="4"></textarea></label>
     <label>Perguntas frequentes<textarea id="cfgFaq" rows="5"></textarea></label>
-    <h3>Senha do painel (opcional)</h3>
-    <label>PIN do painel (deixa vazio para continuar sem senha)<input id="cfgPin" inputmode="numeric" placeholder="Ex.: 4 números"></label>
-    <p class="ajuda">É uma proteção leve: pede o PIN ao abrir o painel neste aparelho. Não é senha de banco.</p>
+    <div class="caixaSenha">
+      <h3>Senha do painel (só do administrador)</h3>
+      <p class="ajuda">Esta senha é só sua, do administrador da loja: ela protege este painel e
+        <strong>nunca é pedida às clientes</strong> no site. Se você definir uma senha, o painel
+        passa a pedi-la toda vez que for aberto. Para trocar, escreve a nova senha e salva;
+        para não pedir mais, apaga o campo (ou toca em Remover senha) e salva.</p>
+      <label>Senha do painel
+        <input id="cfgPin" type="password" autocomplete="new-password"
+          placeholder="Deixa vazio para o painel não pedir senha"></label>
+      <button type="button" onclick="removerSenhaPainel()">Remover senha</button>
+    </div>
     <button onclick="salvarConfiguracoes()">Salvar configurações</button>
     <p id="msgConfig"></p>
   </section>
@@ -484,6 +553,7 @@ const numero = v => {
   return isNaN(n) ? null : n;
 };
 const preco = id => numero($(id).value);
+const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const prazoCampo = id => numero($(id).value);
 let editandoId = null;
 
@@ -532,6 +602,9 @@ function mostrarCategoria(){
   if(painel) $(painel).classList.add("ativo");
   $("dicaCategoria").style.display = painel ? "none" : "block";
 }
+function alternarAtacado(){
+  $("precoAtacado").disabled = !$("atacadoAtivo").checked;
+}
 function desenharCategorias(manter){
   const atual = manter!=null ? manter : $("categoria").value;
   $("categoria").innerHTML = `<option value="">Escolhe a categoria</option>` +
@@ -567,31 +640,31 @@ async function carregarCategorias(){
       categoriasDoBanco = true;
     } else {
       $("msgCategorias").textContent =
-        "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase 💜";
+        "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase";
     }
   }catch(e){
     $("msgCategorias").textContent =
-      "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase 💜";
+      "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase";
   }
   desenharCategorias();
 }
 async function adicionarCategoria(){
   const nome = $("novaCategoriaNome").value.trim();
   const tipo = $("novaCategoriaTipo").value;
-  if(!nome){ $("msgCategorias").textContent = "Escreve o nome da categoria primeiro 💜"; return; }
+  if(!nome){ $("msgCategorias").textContent = "Escreve o nome da categoria primeiro"; return; }
   if(CATEGORIAS.some(c=>normalizar(c.nome)===normalizar(nome))){
-    $("msgCategorias").textContent = "Essa categoria já existe 💜"; return;
+    $("msgCategorias").textContent = "Essa categoria já existe"; return;
   }
   const { data, error } = await sb.from("categorias").insert({nome, tipo}).select().single();
   if(error){
     $("msgCategorias").textContent =
-      "Não guardou: roda o texto das categorias no SQL Editor do Supabase primeiro 💜";
+      "Não guardou: roda o texto das categorias no SQL Editor do Supabase primeiro";
     return;
   }
   CATEGORIAS.push({id:data.id, nome:data.nome, tipo:data.tipo || tipo});
   categoriasDoBanco = true;
   $("novaCategoriaNome").value = "";
-  $("msgCategorias").textContent = "Categoria " + nome + " adicionada 💜";
+  $("msgCategorias").textContent = "Categoria " + nome + " adicionada";
   desenharCategorias(nome);
 }
 async function renomearCategoria(i){
@@ -601,17 +674,17 @@ async function renomearCategoria(i){
   const nomeNovo = novo.trim();
   if(!nomeNovo || normalizar(nomeNovo)===normalizar(cat.nome)) return;
   if(CATEGORIAS.some((c,j)=>j!==i && normalizar(c.nome)===normalizar(nomeNovo))){
-    $("msgCategorias").textContent = "Já existe uma categoria com esse nome 💜"; return;
+    $("msgCategorias").textContent = "Já existe uma categoria com esse nome"; return;
   }
   if(cat.id){
     const { error } = await sb.from("categorias").update({nome:nomeNovo}).eq("id", cat.id);
-    if(error){ $("msgCategorias").textContent = "Não editou: " + error.message + " 💜"; return; }
+    if(error){ $("msgCategorias").textContent = "Não editou: " + error.message + ""; return; }
   }
   const nomeAntigo = cat.nome;
   cat.nome = nomeNovo;
   // Atualiza as peças que usavam o nome antigo (melhor esforço)
   try{ await sb.from("pecas").update({categoria:nomeNovo}).eq("categoria", nomeAntigo); }catch(e){}
-  $("msgCategorias").textContent = "Categoria agora se chama " + nomeNovo + " 💜";
+  $("msgCategorias").textContent = "Categoria agora se chama " + nomeNovo + "";
   desenharCategorias($("categoria").value===nomeAntigo ? nomeNovo : $("categoria").value);
   listar();
 }
@@ -620,10 +693,10 @@ async function apagarCategoria(i){
   if(!confirm("Apagar a categoria " + cat.nome + "? As peças dela não são apagadas.")) return;
   if(cat.id){
     const { error } = await sb.from("categorias").delete().eq("id", cat.id);
-    if(error){ $("msgCategorias").textContent = "Não apagou: " + error.message + " 💜"; return; }
+    if(error){ $("msgCategorias").textContent = "Não apagou: " + error.message + ""; return; }
   }
   CATEGORIAS.splice(i,1);
-  $("msgCategorias").textContent = "Categoria " + cat.nome + " apagada 💜";
+  $("msgCategorias").textContent = "Categoria " + cat.nome + " apagada";
   desenharCategorias($("categoria").value===cat.nome ? "" : $("categoria").value);
 }
 
@@ -642,7 +715,7 @@ function desenharCoresRapidas(){
 function adicionarCorSugerida(i){
   const c = CORES_SUGERIDAS[i];
   if([...document.querySelectorAll("#listaCores .corNome")].some(el=>normalizar(el.value)===normalizar(c.nome))){
-    $("msg").textContent = "A cor " + c.nome + " já está na lista 💜"; return;
+    $("msg").textContent = "A cor " + c.nome + " já está na lista"; return;
   }
   adicionarCor(c.nome, c.hex, "");
 }
@@ -673,13 +746,13 @@ async function lerCoresDoFormulario(){
     const nome = linha.querySelector(".corNome").value.trim();
     const arquivo = linha.querySelector(".corFoto").files[0];
     if(!nome && !arquivo) continue;
-    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul) 💜"};
+    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul)"};
     let foto = linha.dataset.foto || "";
     if(arquivo){
       const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
         arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
       const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo 💜"};
+      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo"};
       foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
     }
     cores.push({nome, hex: linha.querySelector(".corHex").value, foto});
@@ -730,10 +803,13 @@ function opcoesParaTexto(opcoes){
 
 async function salvar(){
   const nome = $("nome").value.trim();
-  if(!nome){ $("msg").textContent = "Coloca o nome da peça primeiro 💜"; return; }
+  if(!nome){ $("msg").textContent = "Coloca o nome da peça primeiro"; return; }
   const corSemNome = [...document.querySelectorAll("#listaCores .corLinha")].some(linha =>
     linha.querySelector(".corFoto").files[0] && !linha.querySelector(".corNome").value.trim());
-  if(corSemNome){ $("msg").textContent = "Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul) 💜"; return; }
+  if(corSemNome){ $("msg").textContent = "Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul)"; return; }
+  if($("atacadoAtivo").checked && !numero($("precoAtacado").value)){
+    $("msg").textContent = "Coloca o preço de atacado da peça, ou desliga o Disponível no atacado."; return;
+  }
   $("msg").textContent = "Salvando...";
   let foto_url = "";
   const arquivos = [...$("foto").files];
@@ -743,17 +819,19 @@ async function salvar(){
       const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
         arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
       const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-      if(error){ $("msg").textContent = "Uma foto não subiu. Tenta de novo 💜"; return; }
+      if(error){ $("msg").textContent = "Uma foto não subiu. Tenta de novo"; return; }
       urls.push(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
     }
     foto_url = JSON.stringify(urls);
   }
   const categoria = $("categoria").value;
-  if(!categoria){ $("msg").textContent = "Escolhe a categoria da peça primeiro 💜"; return; }
+  if(!categoria){ $("msg").textContent = "Escolhe a categoria da peça primeiro"; return; }
   const tamanhos = {};
   let opcoes = [];
   let medida = "";
-  const detalhes = { categoria, tipoCategoria: tipoDaCategoria(categoria), estoque: numero($("estoquePeca").value) };
+  const detalhes = { categoria, tipoCategoria: tipoDaCategoria(categoria),
+    estoque: numero($("estoquePeca").value),
+    atacado: { ativo: $("atacadoAtivo").checked, preco: numero($("precoAtacado").value) } };
   const painel = painelDaCategoria(categoria);
 
   if(painel === "painel-roupa"){
@@ -866,13 +944,14 @@ async function salvar(){
     avisoColunas = " (categoria, medida e opções ainda não entraram: falta rodar o texto no SQL Editor do Supabase)";
   }
   editandoId = null;
-  if(resposta.error){ $("msg").textContent = "Não salvou: " + resposta.error.message + " 💜"; return; }
-  $("msg").textContent = "Peça salva no site 💜" + avisoColunas;
+  if(resposta.error){ $("msg").textContent = "Não salvou: " + resposta.error.message + ""; return; }
+  $("msg").textContent = "Peça salva no site" + avisoColunas;
   document.querySelectorAll("#cadastro input, #cadastro textarea").forEach(el=>{
     if(el.type === "checkbox") el.checked = ["perolaCom","perolaSem","cartaoSem"].includes(el.id);
     else el.value = "";
   });
   $("categoria").value = "";
+  alternarAtacado();
   limparCores();
   mostrarCategoria();
   listar();
@@ -881,10 +960,12 @@ async function salvar(){
 async function listar(){
   const { data } = await sb.from("pecas").select("*").order("criada_em",{ascending:false});
   window._pecas = data || [];
-  $("lista").innerHTML = window._pecas.map(p =>
-    `<li><strong>${esc(p.nome)}</strong> — ${esc(p.secao)}${p.categoria ? " · " + esc(p.categoria) : ""}
-      <br><button onclick="editar('${p.id}')">Editar</button>
-      <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
+  $("lista").innerHTML = window._pecas.map(p => {
+    const at = (p.tamanhos && p.tamanhos._detalhes && p.tamanhos._detalhes.atacado) || {};
+    return `<li><strong>${esc(p.nome)}</strong> — ${esc(p.secao)}${p.categoria ? " · " + esc(p.categoria) : ""}` +
+      (at.ativo && at.preco ? ` · atacado ${brl(at.preco)}` : "") +
+      `<br><button onclick="editar('${p.id}')">Editar</button>
+      <button onclick="apagar('${p.id}')">Apagar</button></li>`; }).join("");
 }
 function preencher(id, valor){
   $(id).value = (valor==null || valor==="") ? "" : String(valor).replace(".",",");
@@ -900,6 +981,9 @@ function editar(id){
   $("secao").value = p.secao;
   desenharCategorias(p.categoria || d.categoria || "");
   $("descricao").value = p.descricao || ""; preencher("estoquePeca", d.estoque);
+  $("atacadoAtivo").checked = Boolean(d.atacado && d.atacado.ativo);
+  preencher("precoAtacado", d.atacado ? d.atacado.preco : null);
+  alternarAtacado();
   preencherCores(d.cores);
   mostrarCategoria();
   const painel = painelDaCategoria($("categoria").value);
@@ -977,7 +1061,7 @@ function editar(id){
     $("opcoesOutro").value = d.precoUnico ? "" : opcoesParaTexto(p.opcoes);
   }
   $("msg").textContent = "Editando: " + p.nome +
-    " — muda o que quiser e toca em Salvar peça no site 💜";
+    " — muda o que quiser e toca em Salvar peça no site";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function apagar(id){
@@ -993,15 +1077,15 @@ async function listarPedidos(){
   const badge = $("badgePedidos");
   if(badge){ badge.textContent = novos; badge.hidden = !novos; }
   $("listaPedidos").innerHTML = (data||[]).length ? data.map((p,idx) => `
-    <div class="cartao${idx===0 && p.status==="em-producao" ? " pedidoNovo" : ""}">${idx===0 && p.status==="em-producao" ? "🆕 <strong>Pedido novo!</strong><br>" : ""}<strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
+    <div class="cartao${idx===0 && p.status==="em-producao" ? " pedidoNovo" : ""}">${idx===0 && p.status==="em-producao" ? "<strong>Pedido novo!</strong><br>" : ""}<strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
     ${esc(p.cliente_nome||"")} ${esc(p.cliente_whatsapp||"")}<br>
-    Andamento: <strong>${({"em-producao":"🧶 Em andamento","pronto":"🎉 Pronto para retirada","retirado":"✅ Concluído","concluido":"✅ Concluído","cancelado":"Cancelado"})[p.status]||esc(p.status)}</strong>
+    Andamento: <strong>${({"em-producao":"Em andamento","pronto":"Pronto para retirada","retirado":"Concluído","concluido":"Concluído","cancelado":"Cancelado"})[p.status]||esc(p.status)}</strong>
     <div class="status">
-      <button onclick="status('${p.id}','em-producao')"${p.status==="em-producao"?' style="background:var(--lilas);color:#fff"':""}>🧶 Em andamento</button>
-      <button onclick="status('${p.id}','pronto')"${p.status==="pronto"?' style="background:var(--lilas);color:#fff"':""}>🎉 Compra pronta</button>
-      <button onclick="status('${p.id}','retirado')"${(p.status==="retirado"||p.status==="concluido")?' style="background:var(--lilas);color:#fff"':""}>✅ Compra concluída</button>
+      <button onclick="status('${p.id}','em-producao')"${p.status==="em-producao"?' style="background:var(--lilas);color:#fff"':""}>Em andamento</button>
+      <button onclick="status('${p.id}','pronto')"${p.status==="pronto"?' style="background:var(--lilas);color:#fff"':""}>Compra pronta</button>
+      <button onclick="status('${p.id}','retirado')"${(p.status==="retirado"||p.status==="concluido")?' style="background:var(--lilas);color:#fff"':""}>Compra concluída</button>
     </div></div>`).join("")
-    : "<p>Nenhum pedido ainda 💜</p>";
+    : "<p>Nenhum pedido ainda</p>";
 }
 async function status(id, s){
   await sb.from("pedidos").update({status:s}).eq("id", id);
@@ -1011,13 +1095,13 @@ async function status(id, s){
     const primeiro = (pedido.cliente_nome||"").split(" ")[0];
     const texto = s==="pronto"
       ? "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. " +
-        "Seu pedido (" + pedido.peca_nome + ") está pronto para retirada! 🎉🧶\n\n" +
-        "Você também pode acompanhar lá no site, no menu ☰ em Minha encomenda 📦. " +
+        "Seu pedido (" + pedido.peca_nome + ") está pronto para retirada!\n\n" +
+        "Você também pode acompanhar lá no site, no menu em Minha encomenda. " +
         "Me chama aqui para combinarmos a retirada. Feito com a mão e com o coração 💜"
       : "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. " +
-        "Seu pedido (" + pedido.peca_nome + ") foi concluído, obrigada pela confiança! 🧶\n\n" +
+        "Seu pedido (" + pedido.peca_nome + ") foi concluído, obrigada pela confiança!\n\n" +
         "Você pode avaliar sua compra lá no site? É rapidinho: abre " +
-        location.origin + " , toca no menu ☰, em Avaliações ⭐, e conta como foi. " +
+        location.origin + " , toca no menu, em Avaliações ★, e conta como foi. " +
         "Seu comentário ajuda muito a gente! Feito com a mão e com o coração 💜";
     const numero = String(pedido.cliente_whatsapp||"").replace(/\D/g,"");
     if(numero.length>=10){
@@ -1025,8 +1109,8 @@ async function status(id, s){
       window.open("https://wa.me/"+completo+"?text="+encodeURIComponent(texto), "_blank");
     } else if(navigator.clipboard){
       navigator.clipboard.writeText(texto);
-      alert((s==="pronto" ? "Compra pronta 🎉" : "Pedido concluído ✅") +
-        " A cliente não deixou o WhatsApp no site, então copiei a mensagem para você colar na conversa com ela 💜" +
+      alert((s==="pronto" ? "Compra pronta" : "Pedido concluído") +
+        " A cliente não deixou o WhatsApp no site, então copiei a mensagem para você colar na conversa com ela" +
         " No site, ela também vê a notificação em Minha encomenda.");
     }
   }
@@ -1037,7 +1121,7 @@ let PARCELADOS_TODOS = [];
 async function listarParcelados(){
   const { data, error } = await sb.from("parcelados").select("*").order("criado_em",{ascending:false});
   if(error){
-    $("listaParcelados").innerHTML = "<p>Para ver as compras parceladas aqui, roda o texto novo no SQL Editor do Supabase (tabela parcelados) 💜</p>";
+    $("listaParcelados").innerHTML = "<p>Para ver as compras parceladas aqui, roda o texto novo no SQL Editor do Supabase (tabela parcelados)</p>";
     return;
   }
   PARCELADOS_TODOS = data || [];
@@ -1048,14 +1132,14 @@ async function listarParcelados(){
       `<label class="marcador"><input type="checkbox" ${n<pagas?"checked":""}
          onchange="marcarParcela('${par.id}',${n+1},this.checked)"><span>Parcela ${n+1} — ${brl(par.valor_parcela)}</span></label>`).join("");
     return `<div class="cartao"><strong>${esc(par.cliente_nome)}</strong> ${esc(par.cliente_whatsapp||"")}<br>
-      🧶 ${esc(par.peca_nome)} — total ${brl(par.total)}<br>
+      ${esc(par.peca_nome)} — total ${brl(par.total)}<br>
       Entrada: ${brl(par.entrada)} · ${total}x de ${brl(par.valor_parcela)} (${esc(par.ritmo||"")})<br>
       ${restante>0 ? "Falta receber: <strong>"+brl(restante)+"</strong> ("+(total-pagas)+" parcelas)"
-                    : "✅ <strong>Tudo pago — peça liberada para retirada!</strong>"}
+                    : "<strong>Tudo pago — peça liberada para retirada!</strong>"}
       ${caixinhas}
-      <div class="status"><button onclick="cobrarParcelado('${par.id}')">Cobrar no WhatsApp 📲</button></div>
+      <div class="status"><button onclick="cobrarParcelado('${par.id}')">Cobrar no WhatsApp</button></div>
     </div>`;
-  }).join("") : "<p>Nenhuma compra parcelada à vista ainda 💜</p>";
+  }).join("") : "<p>Nenhuma compra parcelada à vista ainda</p>";
 }
 async function marcarParcela(id, numero, marcada){
   const par = PARCELADOS_TODOS.find(p=>p.id===id); if(!par) return;
@@ -1071,17 +1155,17 @@ function cobrarParcelado(id){
   const texto = restante>0
     ? "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. Passando para lembrar da sua parcela " +
       (pagas+1) + " de " + total + " da peça " + par.peca_nome + ": " + brl(par.valor_parcela) +
-      " (" + (par.ritmo||"") + "). Falta " + brl(restante) + " para quitar e retirar sua peça 🧶 " +
+      " (" + (par.ritmo||"") + "). Falta " + brl(restante) + " para quitar e retirar sua peça " +
       "Pode pagar no Pix e me mandar o comprovante aqui. Obrigada!"
     : "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. Você terminou de pagar sua peça " +
-      par.peca_nome + " 🎉 Ela já está liberada para retirada, combina o dia comigo aqui!";
+      par.peca_nome + " Ela já está liberada para retirada, combina o dia comigo aqui!";
   const numero = String(par.cliente_whatsapp||"").replace(/\D/g,"");
   if(numero.length>=10){
     const completo = numero.startsWith("55") ? numero : "55"+numero;
     window.open("https://wa.me/"+completo+"?text="+encodeURIComponent(texto), "_blank");
   } else if(navigator.clipboard){
     navigator.clipboard.writeText(texto);
-    alert("A cliente não deixou o WhatsApp no site, então copiei a mensagem de cobrança para você colar na conversa com ela 💜");
+    alert("A cliente não deixou o WhatsApp no site, então copiei a mensagem de cobrança para você colar na conversa com ela");
   }
 }
 
@@ -1138,9 +1222,9 @@ function enviarPromocaoWhats(chave){
   const completo = numero.startsWith("55") ? numero : "55" + numero;
   const primeiroNome = String(c.nome||"").split(" ")[0];
   const aniv = ehAniversarianteMes(c)
-    ? " E como é o mês do seu aniversário, tem cupom de desconto esperando você na sua conta do site 🎂" : "";
+    ? " E como é o mês do seu aniversário, tem cupom de desconto esperando você na sua conta do site" : "";
   const texto = "Oi, " + primeiroNome + "! 💜 Aqui é a Amor em Crochê. " +
-    "Passando para te contar das novidades e promoções da loja 🧶" + aniv +
+    "Passando para te contar das novidades e promoções da loja" + aniv +
     " Dá uma olhadinha no site: amoremcroche.vercel.app";
   window.open("https://wa.me/" + completo + "?text=" + encodeURIComponent(texto), "_blank");
 }
@@ -1150,7 +1234,7 @@ async function marcarSelo(chave, nome, delta){ nome = String(nome||"").trim();
   const { error } = await sb.from("fidelidade").upsert(
     {nome_normalizado:chave, nome, selos:novo, atualizado_em:new Date().toISOString()},
     {onConflict:"nome_normalizado"});
-  if(error){ alert("Não guardou o selo: roda o texto novo no SQL Editor do Supabase 💜"); return; }
+  if(error){ alert("Não guardou o selo: roda o texto novo no SQL Editor do Supabase"); return; }
   SELOS[chave] = {nome_normalizado:chave, nome, selos:novo};
   desenharClientes();
 }
@@ -1176,24 +1260,24 @@ function desenharClientes(){
     const cupomAniv = CUPONS_CLIENTES_ADMIN.find(cc=>cc.nome_normalizado===chave &&
       String(cc.codigo).toUpperCase().startsWith("ANIVERSARIO"));
     const statusCupomAniv = !aniversariante ? ""
-      : cupomAniv ? (cupomAniv.usado ? "🎂 Cupom de aniversário já usado"
-          : "🎂 Cupom de aniversário liberado na conta dela (" + esc(cupomAniv.desconto_pct) + "% off)")
-        : "🎂 Aniversariante do mês — o cupom libera quando ela abrir Minha conta";
+      : cupomAniv ? (cupomAniv.usado ? "Cupom de aniversário já usado"
+          : "Cupom de aniversário liberado na conta dela (" + esc(cupomAniv.desconto_pct) + "% off)")
+        : "Aniversariante do mês — o cupom libera quando ela abrir Minha conta";
     const nascimentoFmt = cad && cad.nascimento
       ? String(cad.nascimento).slice(8,10) + "/" + String(cad.nascimento).slice(5,7) : "";
     return `
     <div class="cartao" ${aniversariante?'style="border:2px solid #c2185b;background:#fdf2f8"':""}>
-    <strong>${esc(c.nome)}</strong>${aniversariante?" 🎂 <strong>Aniversariante do mês!</strong>":""}<br>
-    ${cad ? `📋 Cadastro: ${cad.whatsapp?"WhatsApp "+esc(cad.whatsapp):"sem WhatsApp"}` +
+    <strong>${esc(c.nome)}</strong>${aniversariante?" <strong>Aniversariante do mês!</strong>":""}<br>
+    ${cad ? `Cadastro: ${cad.whatsapp?"WhatsApp "+esc(cad.whatsapp):"sem WhatsApp"}` +
       `${nascimentoFmt?" · aniversário "+nascimentoFmt:""}` +
       `${cad.tamanho?" · tamanho "+esc(cad.tamanho):""}` +
       `${cad.cores_favoritas?" · cores favoritas: "+esc(cad.cores_favoritas):""}` +
-      `<br>${cad.aceita_promocoes?"✅ Aceita receber promoções no WhatsApp":"🚫 Não aceitou promoções"}` +
+      `<br>${cad.aceita_promocoes?"Aceita receber promoções no WhatsApp":"Não aceitou promoções"}` +
       `${statusCupomAniv?"<br>"+statusCupomAniv:""}` +
       `${cad.aceita_promocoes && cad.whatsapp
-        ? `<div class="status"><button class="seloBtn" onclick="enviarPromocaoWhats('${esc(chave)}')">Enviar promoção no WhatsApp 💜</button></div>` : ""}<br>`
-      : "📋 Ainda sem cadastro em Minha conta<br>"}
-    🛍️ ${c.compras} ${c.compras===1?"compra":"compras"} com você
+        ? `<div class="status"><button class="seloBtn" onclick="enviarPromocaoWhats('${esc(chave)}')">Enviar promoção no WhatsApp</button></div>` : ""}<br>`
+      : "Ainda sem cadastro em Minha conta<br>"}
+    ${c.compras} ${c.compras===1?"compra":"compras"} com você
     ${c.total ? `· total R$ ${c.total.toFixed(2).replace(".",",")}` : ""}
     ${c.ultimaData ? `<br>Última compra: ${esc(c.ultimaPeca)} em ${c.ultimaData.toLocaleDateString("pt-BR")}` : ""}
     <br>Cartão fidelidade: ${coracoes} ${selos} ${selos===1?"selo":"selos"}
@@ -1203,7 +1287,7 @@ function desenharClientes(){
     </div>
     <p class="ajuda">Marca o selo quando a compra dela concluir.</p>
     </div>`;}).join("")
-    : "<p>Nenhuma cliente ainda 💜 Quando alguém finalizar uma encomenda ou se cadastrar em Minha conta, ela aparece aqui.</p>";
+    : "<p>Nenhuma cliente ainda Quando alguém finalizar uma encomenda ou se cadastrar em Minha conta, ela aparece aqui.</p>";
 }
 
 /* ===== Agenda em calendário ===== */
@@ -1215,7 +1299,7 @@ async function carregarAgenda(){
   const { data, error } = await sb.from("agenda").select("*");
   if(error){
     $("msgAgenda").textContent =
-      "Falta liberar a agenda: roda o texto no SQL Editor do Supabase primeiro 💜";
+      "Falta liberar a agenda: roda o texto no SQL Editor do Supabase primeiro";
   }
   diasFechados = new Set((data||[]).filter(d=>d.fechado).map(d=>d.dia));
   desenharCalendario();
@@ -1243,7 +1327,7 @@ function desenharCalendario(){
 function alternarDia(iso){
   if(diasFechados.has(iso)) diasFechados.delete(iso);
   else diasFechados.add(iso);
-  $("msgAgenda").textContent = "Toca em Salvar agenda para guardar 💜";
+  $("msgAgenda").textContent = "Toca em Salvar agenda para guardar";
   desenharCalendario();
 }
 function mudarMes(passo){
@@ -1262,20 +1346,21 @@ $("calendario").addEventListener("touchend", e=>{
 async function salvarAgenda(){
   const marcados = [...diasFechados].sort();
   const { error: erroApagar } = await sb.from("agenda").delete().neq("dia","1900-01-01");
-  if(erroApagar){ $("msgAgenda").textContent = "Não salvou: " + erroApagar.message + " 💜"; return; }
+  if(erroApagar){ $("msgAgenda").textContent = "Não salvou: " + erroApagar.message + ""; return; }
   if(marcados.length){
     const { error } = await sb.from("agenda").insert(marcados.map(dia=>({dia,fechado:true})));
-    if(error){ $("msgAgenda").textContent = "Não salvou: " + error.message + " 💜"; return; }
+    if(error){ $("msgAgenda").textContent = "Não salvou: " + error.message + ""; return; }
   }
-  $("msgAgenda").textContent = "Agenda salva 💜";
+  $("msgAgenda").textContent = "Agenda salva";
 }
 
 
 /* ===== Abas do painel: uma seção de cada vez, sem rolar a tela ===== */
-const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","parceladoVista","pedidos","clientes","cupons","avaliacoes","relatorios","configuracoes"];
+const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","parceladoVista","pedidos","clientes","avisarPecaNova","cupons","valePresente","avaliacoes","relatorios","configuracoes"];
 const NOMES_ABAS = {cadastro:"Cadastro",inspiracoes:"Inspirações",minhasPecas:"Minhas peças",
   minhasCategorias:"Minhas categorias",agenda:"Minha agenda",logomarca:"Logomarca",
-  parceladoVista:"Parcelado à vista",pedidos:"Pedidos",clientes:"Clientes",cupons:"Cupons",
+  parceladoVista:"Parcelado à vista",pedidos:"Pedidos",clientes:"Clientes",
+  avisarPecaNova:"Avisar peça nova",cupons:"Cupons",valePresente:"Vale-presente",
   avaliacoes:"Avaliações",relatorios:"Relatórios",configuracoes:"Configurações"};
 function abrirMenu(){
   document.getElementById("menuLateral").classList.add("aberto");
@@ -1299,6 +1384,8 @@ function mostrarAba(aba){
   if(aba==="configuracoes") carregarConfiguracoes();
   if(aba==="pedidos") listarPedidos();
   if(aba==="parceladoVista") listarParcelados();
+  if(aba==="avisarPecaNova") carregarAvisarPecaNova();
+  if(aba==="valePresente"){ carregarValeValores(); listarVales(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1309,25 +1396,25 @@ async function carregarLogo(){
     if(error) throw error;
     if(data && data.valor){ $("logoPreview").src = data.valor; $("logoPreview").hidden = false; }
   }catch(e){
-    $("msgLogo").textContent = "Para guardar a logomarca, roda o texto novo no SQL Editor do Supabase 💜";
+    $("msgLogo").textContent = "Para guardar a logomarca, roda o texto novo no SQL Editor do Supabase";
   }
 }
 async function salvarLogo(){
   const arquivo = $("logoFoto").files[0];
-  if(!arquivo){ $("msgLogo").textContent = "Escolhe a imagem da logomarca primeiro 💜"; return; }
+  if(!arquivo){ $("msgLogo").textContent = "Escolhe a imagem da logomarca primeiro"; return; }
   $("msgLogo").textContent = "Salvando...";
   const caminho = "logo-" + Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
   const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-  if(error){ $("msgLogo").textContent = "A imagem não subiu. Tenta de novo 💜"; return; }
+  if(error){ $("msgLogo").textContent = "A imagem não subiu. Tenta de novo"; return; }
   const url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
   const { error: erroSalvar } = await sb.from("configuracoes")
     .upsert({chave:"logo", valor:url}, {onConflict:"chave"});
   if(erroSalvar){
-    $("msgLogo").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase primeiro 💜";
+    $("msgLogo").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase primeiro";
     return;
   }
   $("logoPreview").src = url; $("logoPreview").hidden = false;
-  $("msgLogo").textContent = "Logomarca salva no site 💜";
+  $("msgLogo").textContent = "Logomarca salva no site";
 }
 
 /* ===== Inspirações ===== */
@@ -1378,31 +1465,31 @@ function adicionarCorInsp(nome, hex, foto){
 }
 function adicionarCorInspCustom(){
   const nome = $("inspCorNome").value.trim();
-  if(!nome){ $("msgInsp").textContent = "Escreve o nome da cor primeiro 💜"; return; }
+  if(!nome){ $("msgInsp").textContent = "Escreve o nome da cor primeiro"; return; }
   if([...document.querySelectorAll("#listaCoresInsp .corNome")]
       .some(el=>normalizar(el.value)===normalizar(nome))){
-    $("msgInsp").textContent = "Essa cor já está ligada 💜"; return;
+    $("msgInsp").textContent = "Essa cor já está ligada"; return;
   }
   adicionarCorInsp(nome, $("inspCorHex").value, "");
   $("inspCorNome").value = "";
 }
 async function adicionarCategoriaInsp(){
   const nome = $("inspNovaCategoria").value.trim();
-  if(!nome){ $("msgInsp").textContent = "Escreve o nome da categoria primeiro 💜"; return; }
+  if(!nome){ $("msgInsp").textContent = "Escreve o nome da categoria primeiro"; return; }
   if(CATEGORIAS.some(c=>normalizar(c.nome)===normalizar(nome))){
     $("inspCategoria").value = CATEGORIAS.find(c=>normalizar(c.nome)===normalizar(nome)).nome;
-    $("msgInsp").textContent = "Essa categoria já existe e já ficou escolhida 💜"; return;
+    $("msgInsp").textContent = "Essa categoria já existe e já ficou escolhida"; return;
   }
   const { data, error } = await sb.from("categorias").insert({nome, tipo:"outro"}).select().single();
   if(error){
-    $("msgInsp").textContent = "Não guardou a categoria: roda o texto das categorias no SQL Editor do Supabase 💜";
+    $("msgInsp").textContent = "Não guardou a categoria: roda o texto das categorias no SQL Editor do Supabase";
     return;
   }
   CATEGORIAS.push({id:data.id, nome:data.nome, tipo:"outro"});
   $("inspNovaCategoria").value = "";
   desenharCategorias();
   $("inspCategoria").value = nome;
-  $("msgInsp").textContent = "Categoria " + nome + " adicionada 💜";
+  $("msgInsp").textContent = "Categoria " + nome + " adicionada";
 }
 async function lerCoresInsp(){
   const cores = [];
@@ -1410,13 +1497,13 @@ async function lerCoresInsp(){
     const nome = linha.querySelector(".corNome").value.trim();
     const arquivo = linha.querySelector(".corFoto").files[0];
     if(!nome && !arquivo) continue;
-    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela 💜"};
+    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela"};
     let foto = linha.dataset.foto || "";
     if(arquivo){
       const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
         arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
       const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo 💜"};
+      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo"};
       foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
     }
     cores.push({nome, hex: linha.querySelector(".corHex").value, foto});
@@ -1425,7 +1512,7 @@ async function lerCoresInsp(){
 }
 async function salvarInspiracao(){
   const nome = $("inspNome").value.trim();
-  if(!nome){ $("msgInsp").textContent = "Coloca o nome da inspiração primeiro 💜"; return; }
+  if(!nome){ $("msgInsp").textContent = "Coloca o nome da inspiração primeiro"; return; }
   $("msgInsp").textContent = "Salvando...";
   let foto_url = "";
   const arquivos = [...$("inspFoto").files];
@@ -1435,7 +1522,7 @@ async function salvarInspiracao(){
       const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
         arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
       const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-      if(error){ $("msgInsp").textContent = "Uma foto não subiu. Tenta de novo 💜"; return; }
+      if(error){ $("msgInsp").textContent = "Uma foto não subiu. Tenta de novo"; return; }
       urls.push(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
     }
     foto_url = JSON.stringify(urls);
@@ -1452,12 +1539,12 @@ async function salvarInspiracao(){
     : await sb.from("inspiracoes").insert(dados);
   if(resposta.error){
     $("msgInsp").textContent =
-      "Não salvou: roda o texto novo (inspirações) no SQL Editor do Supabase primeiro 💜 (" +
+      "Não salvou: roda o texto novo (inspirações) no SQL Editor do Supabase primeiro (" +
       resposta.error.message + ")";
     return;
   }
   editandoInspId = null;
-  $("msgInsp").textContent = "Inspiração salva no site 💜";
+  $("msgInsp").textContent = "Inspiração salva no site";
   $("inspNome").value = ""; $("inspDescricao").value = ""; $("inspFoto").value = "";
   $("listaCoresInsp").innerHTML = ""; desenharPaletaInsp();
   listarInspiracoes();
@@ -1466,7 +1553,7 @@ async function listarInspiracoes(){
   const { data, error } = await sb.from("inspiracoes").select("*").order("criada_em",{ascending:false});
   if(error){
     $("listaInspiracoes").innerHTML =
-      "<li>Para guardar as inspirações, roda o texto novo no SQL Editor do Supabase 💜</li>";
+      "<li>Para guardar as inspirações, roda o texto novo no SQL Editor do Supabase</li>";
     window._inspiracoes = [];
     return;
   }
@@ -1475,7 +1562,7 @@ async function listarInspiracoes(){
     `<li><strong>${esc(p.nome)}</strong>${p.categoria ? " · " + esc(p.categoria) : ""}
       <br><button onclick="editarInspiracao('${p.id}')">Editar</button>
       <button onclick="apagarInspiracao('${p.id}')">Apagar</button></li>`).join("") ||
-    "<li>Nenhuma inspiração ainda 💜</li>";
+    "<li>Nenhuma inspiração ainda</li>";
 }
 function editarInspiracao(id){
   const p = (window._inspiracoes||[]).find(x=>x.id===id); if(!p) return;
@@ -1495,7 +1582,7 @@ function editarInspiracao(id){
   (Array.isArray(cores)?cores:[]).forEach(c=>{ if(c && c.nome) adicionarCorInsp(c.nome, c.hex, c.foto||""); });
   desenharPaletaInsp();
   $("msgInsp").textContent = "Editando: " + p.nome +
-    " — muda o que quiser e toca em Salvar inspiração no site 💜";
+    " — muda o que quiser e toca em Salvar inspiração no site";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function apagarInspiracao(id){
@@ -1504,7 +1591,7 @@ async function apagarInspiracao(id){
   listarInspiracoes();
 }
 
-/* ===== Configurações, cupons, avaliações, relatório e PIN ===== */
+/* ===== Configurações, cupons, avaliações, relatório e senha do painel ===== */
 const TEXTOS_PADRAO = {
   sobre: "Oi, eu sou a Chayanne, da Amor em Crochê 💜\nCada peça é feita à mão, ponto por ponto, aqui em São Luís.\nFeito com a mão e com o coração.",
   comoFunciona: "1) Você escolhe a peça, a cor e o tamanho aqui no site.\n2) Escolhe o dia para receber no calendário e finaliza no WhatsApp.\n3) Para encomenda, pedimos 50% de entrada para começar a produzir.\n4) Quando ficar pronta, você retira no dia e período combinados (manhã, tarde ou noite).",
@@ -1537,6 +1624,7 @@ async function carregarConfiguracoes(){
   $("cfgCuidados").value = CONFIG.cuidados || TEXTOS_PADRAO.cuidados;
   $("cfgFaq").value = CONFIG.faq || TEXTOS_PADRAO.faq;
   $("cfgPin").value = CONFIG.pinPainel || "";
+  if($("cfgValeValores")) $("cfgValeValores").value = CONFIG.valeValores || "";
 }
 async function salvarConfiguracoes(){
   const pares = [
@@ -1553,21 +1641,22 @@ async function salvarConfiguracoes(){
     ["cuidados", $("cfgCuidados").value], ["faq", $("cfgFaq").value],
     ["pinPainel", $("cfgPin").value.trim()]
   ];
+  if($("cfgValeValores").value.trim()) pares.push(["valeValores", $("cfgValeValores").value.trim()]);
   for(const [chave, valor] of pares){
     const { error } = await sb.from("configuracoes").upsert({chave, valor}, {onConflict:"chave"});
-    if(error){ $("msgConfig").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
+    if(error){ $("msgConfig").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase"; return; }
     CONFIG[chave] = valor;
   }
-  $("msgConfig").textContent = "Configurações salvas 💜";
+  $("msgConfig").textContent = "Configurações salvas";
 }
 async function verificarPin(){
   try{
     const { data } = await sb.from("configuracoes").select("*").eq("chave","pinPainel").maybeSingle();
     const pin = data && data.valor ? String(data.valor).trim() : "";
     if(pin && sessionStorage.getItem("pinPainelOk") !== pin){
-      const digitado = prompt("PIN do painel 💜");
+      const digitado = prompt("Senha do painel");
       if(String(digitado||"").trim() !== pin){
-        document.body.innerHTML = "<main><h1>Painel da Amor em Crochê 💜</h1><p>PIN não confere. Recarrega a página para tentar de novo.</p></main>";
+        document.body.innerHTML = "<main><h1>Painel da Amor em Crochê 💜</h1><p>Senha não confere. Recarrega a página para tentar de novo.</p></main>";
         return false;
       }
       sessionStorage.setItem("pinPainelOk", pin);
@@ -1590,26 +1679,26 @@ async function salvarCupom(){
   const codigo = $("cupomCodigo").value.trim().toUpperCase().replace(/\s+/g,"");
   const pct = numero($("cupomPct").value);
   const dias = Number($("cupomDias").value) || 5;
-  if(!codigo || !pct){ $("msgCupons").textContent = "Coloca o código e o desconto 💜"; return; }
+  if(!codigo || !pct){ $("msgCupons").textContent = "Coloca o código e o desconto"; return; }
   const { error } = await sb.from("cupons").upsert({
     codigo, desconto_pct:pct, validade_dias_uteis:dias,
     categoria: $("cupomCategoria").value || null, ativo:true,
     expira_em: somarDiasUteis(dias).toISOString()
   }, {onConflict:"codigo"});
-  if(error){ $("msgCupons").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
-  $("msgCupons").textContent = "Cupom " + codigo + " de " + pct + "% criado 💜 Copia e cola no Instagram!";
+  if(error){ $("msgCupons").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase"; return; }
+  $("msgCupons").textContent = "Cupom " + codigo + " de " + pct + "% criado Copia e cola no Instagram!";
   listarCupons();
 }
 async function listarCupons(){
   const { data, error } = await sb.from("cupons").select("*").order("criado_em",{ascending:false});
-  if(error){ $("listaCupons").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar cupons 💜</p>"; return; }
+  if(error){ $("listaCupons").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar cupons</p>"; return; }
   $("listaCupons").innerHTML = (data||[]).length ? data.map(c=>`
     <div class="categoriaLinha"><strong>${esc(c.codigo)} — ${esc(c.desconto_pct)}%</strong>
     <span class="ajuda">${c.categoria ? esc(c.categoria) : "todas as peças"} ·
       ${c.ativo ? "ativo" : "desligado"}${c.expira_em ? " · até " + new Date(c.expira_em).toLocaleDateString("pt-BR") : ""}</span>
     <button onclick="alternarCupom('${c.id}',${!c.ativo})">${c.ativo ? "Desligar" : "Ligar"}</button>
     <button class="apagarCat" onclick="apagarCupom('${c.id}')">Apagar</button></div>`).join("")
-    : "<p>Nenhum cupom ainda 💜</p>";
+    : "<p>Nenhum cupom ainda</p>";
 }
 async function alternarCupom(id, ativo){
   await sb.from("cupons").update({ativo}).eq("id", id); listarCupons();
@@ -1620,32 +1709,32 @@ async function apagarCupom(id){
 }
 async function salvarAvaliacao(){
   const nome = $("avNome").value.trim(), texto = $("avTexto").value.trim();
-  if(!nome || !texto){ $("msgAvaliacoes").textContent = "Coloca o nome e o que a cliente disse 💜"; return; }
+  if(!nome || !texto){ $("msgAvaliacoes").textContent = "Coloca o nome e o que a cliente disse"; return; }
   let foto_url = "";
   const arquivo = $("avFoto").files[0];
   if(arquivo){
     const caminho = "avaliacao-" + Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
     const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-    if(error){ $("msgAvaliacoes").textContent = "A foto não subiu. Tenta de novo 💜"; return; }
+    if(error){ $("msgAvaliacoes").textContent = "A foto não subiu. Tenta de novo"; return; }
     foto_url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
   }
   const { error } = await sb.from("avaliacoes").insert({
     nome, peca_nome: $("avPeca").value.trim() || null,
     estrelas: Number($("avEstrelas").value)||5, texto, foto_url, ativa:true
   });
-  if(error){ $("msgAvaliacoes").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
-  $("msgAvaliacoes").textContent = "Avaliação salva 💜";
+  if(error){ $("msgAvaliacoes").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase"; return; }
+  $("msgAvaliacoes").textContent = "Avaliação salva";
   $("avNome").value = ""; $("avPeca").value = ""; $("avTexto").value = ""; $("avFoto").value = "";
   listarAvaliacoes();
 }
 async function listarAvaliacoes(){
   const { data, error } = await sb.from("avaliacoes").select("*").order("criada_em",{ascending:false});
-  if(error){ $("listaAvaliacoes").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar avaliações 💜</p>"; return; }
+  if(error){ $("listaAvaliacoes").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar avaliações</p>"; return; }
   $("listaAvaliacoes").innerHTML = (data||[]).map(a=>`
-    <div class="categoriaLinha"><strong>${"⭐".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
+    <div class="categoriaLinha"><strong>${"★".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
     <span class="ajuda">${esc(a.peca_nome||"loja")} — ${esc(a.texto)}</span>
     <button class="apagarCat" onclick="apagarAvaliacao('${a.id}')">Apagar</button></div>`).join("")
-    || "<p>Nenhuma avaliação ainda 💜</p>";
+    || "<p>Nenhuma avaliação ainda</p>";
 }
 async function apagarAvaliacao(id){
   if(!confirm("Apagar esta avaliação?")) return;
@@ -1677,6 +1766,130 @@ async function desenharRelatorio(){
     <div class="cartao"><strong>${porStatus["pronto"]||0}</strong>prontos para retirada</div>
     <div class="cartao"><strong>${porStatus["retirado"]||0}</strong>já retirados</div>
     <div class="cartao"><strong>${agruparClientes(PEDIDOS_TODOS).length}</strong>clientes no site</div>`;
+}
+
+/* ===== Avisar peça nova: só clientes que aceitaram promoções ===== */
+let CLIENTES_AVISO = [];
+async function carregarAvisarPecaNova(){
+  const escolhida = $("avisoPecaSelect").value;
+  let pecas = window._pecas || [];
+  if(!pecas.length){
+    const { data } = await sb.from("pecas").select("*").order("criada_em",{ascending:false});
+    pecas = data || []; window._pecas = pecas;
+  }
+  $("avisoPecaSelect").innerHTML = `<option value="">Escolhe uma peça recente</option>` +
+    pecas.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join("");
+  $("avisoPecaSelect").value = escolhida || (pecas[0] ? pecas[0].nome : "");
+  const { data, error } = await sb.from("clientes_cadastro").select("*")
+    .eq("aceita_promocoes", true);
+  if(error){
+    CLIENTES_AVISO = [];
+    $("msgAviso").textContent = "Não consegui carregar as clientes agora. Tenta abrir esta aba de novo.";
+  } else {
+    CLIENTES_AVISO = (data||[])
+      .filter(c=>c.aceita_promocoes && String(c.whatsapp||"").replace(/\D/g,"").length >= 10)
+      .sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||"")));
+    $("msgAviso").textContent = "";
+  }
+  desenharAvisoClientes();
+}
+function desenharAvisoClientes(){
+  const peca = $("avisoPecaNome").value.trim() || $("avisoPecaSelect").value || "";
+  const total = CLIENTES_AVISO.length;
+  $("avisoContagem").innerHTML = "<strong>" + total + "</strong> " +
+    (total===1 ? "cliente aceita" : "clientes aceitam") +
+    " receber novidades no WhatsApp." +
+    (peca ? " Peça do aviso: <strong>" + esc(peca) + "</strong>." :
+      " Escolhe ou escreve a peça para montar as mensagens.");
+  const site = location.protocol.startsWith("http") ? location.origin
+    : "https://amoremcroche.vercel.app";
+  $("listaAvisoClientes").innerHTML = total ? CLIENTES_AVISO.map(c=>{
+    const numero = String(c.whatsapp).replace(/\D/g,"");
+    const completo = numero.startsWith("55") ? numero : "55" + numero;
+    const primeiroNome = String(c.nome||"").split(" ")[0];
+    const texto = "Oi, " + primeiroNome + "! Aqui é a Amor em Crochê. " +
+      "Chegou peça nova na loja: " + peca + ". " +
+      "Dá uma olhadinha no site: " + site + " " +
+      "Feito com a mão e com o coração.";
+    return `<div class="categoriaLinha"><strong>${esc(c.nome||"")}</strong>
+      <span class="ajuda">WhatsApp ${esc(c.whatsapp)}</span>` +
+      (peca ? `<a class="botaoWhats" target="_blank" rel="noopener"
+        href="https://wa.me/${completo}?text=${encodeURIComponent(texto)}">Avisar no WhatsApp</a>`
+        : `<span class="ajuda">escolhe a peça acima</span>`) + `</div>`;
+  }).join("") : "<p>Nenhuma cliente aceitou receber novidades ainda. " +
+    "Quando uma cliente aceitar promoções em Minha conta, ela aparece aqui.</p>";
+}
+
+/* ===== Vale-presente: valores oferecidos e vales comprados ===== */
+async function carregarValeValores(){
+  try{
+    const { data } = await sb.from("configuracoes").select("*")
+      .eq("chave","valeValores").maybeSingle();
+    if(data && data.valor != null){
+      CONFIG.valeValores = data.valor;
+      $("cfgValeValores").value = data.valor;
+    }
+  }catch(e){}
+}
+async function salvarValeValores(){
+  const valores = $("cfgValeValores").value.split(",")
+    .map(v=>numero(v)).filter(v=>v && v > 0);
+  if(!valores.length){
+    $("msgValeConfig").textContent = "Escreve pelo menos um valor, ex.: 50, 100, 150, 200.";
+    return;
+  }
+  const texto = valores.map(v=>Number.isInteger(v) ? String(v)
+    : v.toFixed(2).replace(".",",")).join(", ");
+  const { error } = await sb.from("configuracoes")
+    .upsert({chave:"valeValores", valor:texto}, {onConflict:"chave"});
+  if(error){
+    $("msgValeConfig").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase.";
+    return;
+  }
+  CONFIG.valeValores = texto;
+  $("cfgValeValores").value = texto;
+  $("msgValeConfig").textContent = "Valores do vale-presente salvos: " + texto + ".";
+}
+async function listarVales(){
+  const { data, error } = await sb.from("vales_presente").select("*")
+    .order("criado_em",{ascending:false});
+  if(error){
+    $("valeContagem").textContent = "";
+    $("listaVales").innerHTML = "";
+    $("msgVales").textContent =
+      "Para ver os vales aqui, roda o texto da tabela vales_presente no SQL Editor do Supabase.";
+    return;
+  }
+  $("msgVales").textContent = "";
+  const vales = data || [];
+  const disponiveis = vales.filter(v=>!v.usado).length;
+  $("valeContagem").innerHTML = "<strong>" + vales.length + "</strong> " +
+    (vales.length===1 ? "vale comprado" : "vales comprados") + " · <strong>" +
+    disponiveis + "</strong> ainda " + (disponiveis===1 ? "disponível" : "disponíveis") + ".";
+  $("listaVales").innerHTML = vales.length ? vales.map(v=>`
+    <div class="categoriaLinha">
+      <strong>${esc(v.codigo)}</strong>
+      <span>${brl(v.valor)}</span>
+      <span class="ajuda">${v.comprador ? "comprado por " + esc(v.comprador) : ""}${
+        v.presenteada ? " · para " + esc(v.presenteada) : ""}${
+        v.criado_em ? " · " + new Date(v.criado_em).toLocaleDateString("pt-BR") : ""}${
+        v.mensagem ? "<br>Mensagem: " + esc(v.mensagem) : ""}</span>
+      <span class="ajuda"><strong>${v.usado ? "Usado" : "Disponível"}</strong></span>
+      <button onclick="alternarValeUsado('${esc(v.id)}',${!v.usado})">${
+        v.usado ? "Marcar como não usado" : "Marcar como usado"}</button>
+    </div>`).join("")
+    : "<p>Nenhum vale-presente comprado ainda.</p>";
+}
+async function alternarValeUsado(id, usado){
+  const { error } = await sb.from("vales_presente").update({usado}).eq("id", id);
+  if(error){ $("msgVales").textContent = "Não guardou: " + error.message; return; }
+  listarVales();
+}
+async function removerSenhaPainel(){
+  $("cfgPin").value = "";
+  await salvarConfiguracoes();
+  if($("msgConfig").textContent.startsWith("Configurações salvas"))
+    $("msgConfig").textContent = "Senha removida: o painel não pede mais senha ao abrir.";
 }
 
 verificarPin();
