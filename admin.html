@@ -33,7 +33,7 @@
       </select>
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
-    <label>Foto da peça<input id="foto" type="file" accept="image/*"></label>
+    <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)<input id="foto" type="file" accept="image/*" multiple></label>
     <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
     <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
     <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
@@ -63,12 +63,16 @@ async function salvar(){
   if(!nome){ $("msg").textContent = "Coloca o nome da peça primeiro 💜"; return; }
   $("msg").textContent = "Salvando...";
   let foto_url = "";
-  const arquivo = $("foto").files[0];
-  if(arquivo){
-    const caminho = Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
-    const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
-    if(error){ $("msg").textContent = "A foto não subiu. Tenta de novo 💜"; return; }
-    foto_url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+  const arquivos = [...$("foto").files];
+  if(arquivos.length){
+    const urls = [];
+    for(const arquivo of arquivos){
+      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+      const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+      if(error){ $("msg").textContent = "Uma foto não subiu. Tenta de novo 💜"; return; }
+      urls.push(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
+    }
+    foto_url = JSON.stringify(urls);
   }
   const tamanhos = {};
   [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([t,id])=>{

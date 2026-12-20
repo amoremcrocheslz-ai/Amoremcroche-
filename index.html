@@ -17,6 +17,8 @@
   .peca{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(123,79,166,.15)}
   .peca .foto{background:#efe4fb;border-radius:12px;height:420px;display:flex;align-items:center;justify-content:center;color:var(--lilas-escuro);overflow:hidden}
   .peca .foto img{width:100%;height:100%;object-fit:contain}
+  .carrossel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%}
+  .carrossel img{flex:0 0 100%;scroll-snap-align:center}
   .preco{font-size:22px;font-weight:700;color:var(--lilas-escuro)}
   select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px}
   .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
@@ -81,6 +83,17 @@ async function carregar(){
   }catch(e){}
   mostrar();
 }
+function fotosDaPeca(p){
+  if(!p.foto) return [];
+  try{ const v = JSON.parse(p.foto); if(Array.isArray(v)) return v; }catch(e){}
+  return [p.foto];
+}
+function fotosHtml(p){
+  const fotos = fotosDaPeca(p);
+  if(!fotos.length) return "Foto da peça";
+  if(fotos.length===1) return `<img src="${fotos[0]}" alt="${p.nome}">`;
+  return `<div class="carrossel">` + fotos.map(f=>`<img src="${f}" alt="${p.nome}">`).join("") + `</div>`;
+}
 function mostrar(){
   const grade = document.getElementById("grade");
   const pecas = PECAS.filter(p=>p.secao===secaoAtual);
@@ -90,7 +103,7 @@ function mostrar(){
     const opcoes = tamanhos.map(t=>`<option value="${t}">${t} — ${brl(p.tamanhos[t])}</option>`).join("");
     const horas = horariosDoDia(new Date().toISOString().slice(0,10)).map(h=>`<option>${h}</option>`).join("");
     return `<article class="peca">
-      <div class="foto">${p.foto?`<img src="${p.foto}" alt="${p.nome}">`:"Foto da peça"}</div>
+      <div class="foto">${fotosHtml(p)}</div>
       <h2>${p.nome}</h2><p>${p.descricao||""}</p>
       <label>Tamanho e preço<select id="tam-${i}">${opcoes}</select></label>
       <label>Quando você deseja receber a peça?<select id="data-${i}" onchange="trocarData(${i})">${datasRetirada()}</select></label>
@@ -107,7 +120,7 @@ function pedir(i){
   const hora = document.getElementById("hora-"+i).value;
   const data = new Date(document.getElementById("data-"+i).value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
-  const foto = p.foto ? (p.foto.startsWith("http") ? p.foto : location.origin + "/" + p.foto) : "";
+  const primeira = fotosDaPeca(p)[0] || ""; const foto = primeira ? (primeira.startsWith("http") ? primeira : location.origin + "/" + primeira) : "";
   const texto = `Oi, Amor em Crochê! 💜 Quero pedir esta peça:\n\n` +
     `🧶 Peça: ${p.nome}\n` +
     (p.descricao ? `✨ Detalhes: ${p.descricao}\n` : "") +
