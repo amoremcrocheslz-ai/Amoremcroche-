@@ -100,10 +100,40 @@
     border-radius:18px;padding:18px;text-align:center;margin:14px 0}
   .coracoes{font-size:34px;letter-spacing:6px;line-height:1.5}
   .textoInfo{white-space:pre-line;line-height:1.65}
-  #areaCliente,#areaInfo{max-width:720px;margin:0 auto;padding:0 12px 40px}
+  #areaCliente,#areaInfo,#areaAvaliacoes{max-width:720px;margin:0 auto;padding:0 12px 40px}
+  #entrada{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#faf5ff,#e6d7f7);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+  #entrada .caixa{max-width:420px;width:100%}
+  #entrada img{max-width:88%;max-height:46vh;object-fit:contain;border-radius:20px}
+  #entrada h1{color:var(--lilas-escuro);font-size:34px;margin:8px 0}
+  #entrada button{width:100%;background:var(--lilas-escuro);color:#fff;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;cursor:pointer;margin-top:8px}
+  #entrada .trocar{background:#fff;color:var(--lilas-escuro);border:2px solid var(--lilas)}
+  .acordeao{border:1.5px solid #e6d7f7;border-radius:14px;margin:10px 0;background:#fff;overflow:hidden}
+  .acordeao>button{width:100%;display:flex;justify-content:space-between;align-items:center;background:#faf5ff;border:0;padding:14px 16px;font-size:16px;font-weight:800;color:var(--lilas-escuro);cursor:pointer;text-align:left}
+  .acordeao .seta{transition:transform .25s;font-size:20px}
+  .acordeao.aberto .seta{transform:rotate(90deg)}
+  .acordeao .corpo{display:none;padding:4px 14px 14px}
+  .acordeao.aberto .corpo{display:block}
+  .statusPedido{display:inline-block;background:#efe4fb;color:var(--lilas-escuro);border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
 </style>
 </head>
 <body>
+<div id="entrada">
+  <div class="caixa">
+    <img id="logoEntrada" alt="Logomarca da Amor em Crochê" hidden>
+    <h1 id="tituloEntrada">Amor em Crochê 💜</h1>
+    <p>Feito com a mão e com o coração</p>
+    <div id="entradaForm">
+      <label>Seu nome e sobrenome<input type="text" id="nomeEntrada" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
+      <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
+      <button type="button" onclick="entrarLoja()">Entrar na loja 💜</button>
+    </div>
+    <div id="entradaVolta" hidden>
+      <p id="saudacaoEntrada" style="font-size:18px;font-weight:700;color:var(--lilas-escuro)"></p>
+      <button type="button" onclick="fecharEntrada()">Continuar 💜</button>
+      <button type="button" class="trocar" onclick="trocarNomeEntrada()">Entrar com outro nome</button>
+    </div>
+  </div>
+</div>
 <header>
   <img id="logoLoja" alt="Logomarca da Amor em Crochê" hidden>
   <h1 id="tituloLoja">Amor em Crochê 💜</h1>
@@ -114,13 +144,15 @@
   <button data-secao="pronta-entrega">Pronta entrega</button>
   <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
   <button data-secao="inspiracoes">Inspirações ✨</button>
-  <button data-secao="fidelidade">Meu cartão fidelidade 💜</button>
+  <button data-secao="fidelidade">Minha conta 💜</button>
+  <button data-secao="avaliacoes">Avaliações ⭐</button>
   <button data-secao="informacoes">Sobre e dúvidas</button>
 </nav>
 <div id="busca"><input id="campoBusca" type="search" placeholder="🔎 Buscar peça... ex.: vestido, chaveiro, tapete" oninput="buscarPeca()"></div>
 <div id="categorias"></div>
 <div id="areaCliente" hidden></div>
 <div id="areaInfo" hidden></div>
+<div id="areaAvaliacoes" hidden></div>
 <main>
   <div class="grade" id="grade"></div>
   <p class="vazio" id="vazio" hidden>Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜</p>
@@ -142,6 +174,37 @@ let AVALIACOES = [];
 let BUSCA = "";
 const normalizarTexto = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const chaveNomeLoja = nome => normalizarTexto(nome).replace(/\s+/g," ");
+const nomeSalvo = () => { try{ return localStorage.getItem("amorClienteNome")||""; }catch(e){ return ""; } };
+const whatsSalvo = () => { try{ return localStorage.getItem("amorClienteWhats")||""; }catch(e){ return ""; } };
+function salvarIdentidade(nome, whats){
+  try{ localStorage.setItem("amorClienteNome", nome);
+       if(whats) localStorage.setItem("amorClienteWhats", whats); }catch(e){}
+}
+function entrarLoja(){
+  const nome = document.getElementById("nomeEntrada").value.trim().replace(/\s+/g," ");
+  if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca seu nome e sobrenome para entrar 💜"); return; }
+  salvarIdentidade(nome); fecharEntrada(); mostrar();
+}
+function fecharEntrada(){ document.getElementById("entrada").style.display="none"; }
+function trocarNomeEntrada(){
+  document.getElementById("entradaVolta").hidden = true;
+  document.getElementById("entradaForm").hidden = false;
+  document.getElementById("nomeEntrada").value = "";
+}
+(function prepararEntrada(){
+  const nome = nomeSalvo();
+  if(nome){
+    document.getElementById("entradaForm").hidden = true;
+    document.getElementById("entradaVolta").hidden = false;
+    document.getElementById("saudacaoEntrada").textContent = "Oi de novo, " + nome.split(" ")[0] + "! 💜";
+  }
+})();
+function acordeao(titulo, corpo, aberto){
+  if(!corpo) return "";
+  return `<div class="acordeao${aberto?" aberto":""}">
+    <button type="button" onclick="this.parentElement.classList.toggle('aberto')">${titulo}<span class="seta">›</span></button>
+    <div class="corpo">${corpo}</div></div>`;
+}
 
 function isoLocal(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -260,6 +323,9 @@ async function carregar(){
     if(Array.isArray(conf) && conf[0] && conf[0].valor){
       const img = document.getElementById("logoLoja");
       img.src = conf[0].valor; img.hidden = false;
+      const le = document.getElementById("logoEntrada");
+      le.src = conf[0].valor; le.hidden = false;
+      document.getElementById("tituloEntrada").hidden = true;
       document.getElementById("tituloLoja").hidden = true;
     }
   }catch(e){}
@@ -278,6 +344,9 @@ async function carregar(){
     if(CONFIG_LOJA.logo){
       const img = document.getElementById("logoLoja");
       img.src = CONFIG_LOJA.logo; img.hidden = false;
+      const le = document.getElementById("logoEntrada");
+      le.src = CONFIG_LOJA.logo; le.hidden = false;
+      document.getElementById("tituloEntrada").hidden = true;
       document.getElementById("tituloLoja").hidden = true;
     }
   }catch(e){}
@@ -402,7 +471,7 @@ function mostrarInspiracoes(){
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         <p>É uma <strong>inspiração</strong>: a gente faz a sua do seu jeitinho, sob encomenda ✨</p>
         <div id="coresCaixa-${i}">${coresHtml(p,i)}</div>
-        <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
+        <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name" value="${esc(nomeSalvo())}"></label>
         <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
         <a class="pedir" href="#" onclick="pedirOrcamento(${i});return false;">Pedir orçamento no WhatsApp</a>
       </div>
@@ -453,14 +522,16 @@ function buscarPeca(){
   mostrar();
 }
 function mostrar(){
-  const especial = secaoAtual==="fidelidade" || secaoAtual==="informacoes";
+  const especial = ["fidelidade","informacoes","avaliacoes"].includes(secaoAtual);
   document.getElementById("areaCliente").hidden = secaoAtual!=="fidelidade";
   document.getElementById("areaInfo").hidden = secaoAtual!=="informacoes";
+  document.getElementById("areaAvaliacoes").hidden = secaoAtual!=="avaliacoes";
   document.getElementById("grade").style.display = especial ? "none" : "";
   document.getElementById("categorias").style.display = especial ? "none" : "";
   document.getElementById("busca").style.display = especial ? "none" : "";
   if(secaoAtual==="fidelidade"){ mostrarFidelidade(); return; }
   if(secaoAtual==="informacoes"){ mostrarInformacoes(); return; }
+  if(secaoAtual==="avaliacoes"){ mostrarAvaliacoesGerais(); return; }
   if(secaoAtual==="inspiracoes"){ mostrarInspiracoes(); return; }
   document.getElementById("vazio").textContent =
     "Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜";
@@ -498,31 +569,36 @@ function mostrar(){
         `<span style="background:${hexSeguro(c.hex)}" title="${esc(c.nome)}"></span>`).join("")}</div>` : ""}
       <p class="toque">Toca para ver os detalhes 💜</p>
       <div class="detalhe">
-        ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
-        ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}
-        <div id="coresCaixa-${i}">${coresHtml(p,i)}</div>
-        ${(detalhesDaPeca(p).tipoCategoria==="chaveiro" || p.categoria==="Chaveiro") ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
-        ${ehPersonalizado(p, primeira) ? `<p>🪪 Personalizado: você escolhe a plaquinha de acrílico no WhatsApp.</p>` : ""}
-        ${escolhas.length ? `<label>${faixas.length ? "Modelo e detalhe" : rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
-        ${faixas.length ? `<label>Quantidade<select id="faixa-${i}" onchange="trocarEscolha(${i})">${faixasHtml}</select></label>
-        <p class="preco" id="total-${i}"></p>` : ""}
-        <p class="prazo" id="prazo-${i}">${primeira.prazo ? "⏳ " + textoPrazo(primeira.prazo) : ""}</p>
-        <label>Quando você deseja receber a peça?</label>
-        <div class="calendario" id="calendario-${i}"></div>
-        <input type="hidden" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}">
-        <label>Retirada: manhã, tarde ou noite?
-          <select id="hora-${i}">
-            <option value="manhã">Manhã</option>
-            <option value="tarde">Tarde</option>
-            <option value="noite">Noite</option>
-          </select>
-        </label>
-        <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>
-        <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
-        <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
-        ${pagamentoHtml(p,i)}
-        ${avaliacoesHtml(p)}
-        ${relacionadasHtml(p,i)}
+        ${acordeao("📏 Tamanho e valor", `
+          ${escolhas.length ? `<label>${faixas.length ? "Modelo e detalhe" : rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
+          ${faixas.length ? `<label>Quantidade<select id="faixa-${i}" onchange="trocarEscolha(${i})">${faixasHtml}</select></label>
+          <p class="preco" id="total-${i}"></p>` : ""}
+          <p class="prazo" id="prazo-${i}">${primeira.prazo ? "⏳ " + textoPrazo(primeira.prazo) : ""}</p>
+          ${(detalhesDaPeca(p).tipoCategoria==="chaveiro" || p.categoria==="Chaveiro") ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
+          ${ehPersonalizado(p, primeira) ? `<p>🪪 Personalizado: você escolhe a plaquinha de acrílico no WhatsApp.</p>` : ""}`, true)}
+        ${coresDaPeca(p).length ? acordeao("🎨 Cor da peça", `<div id="coresCaixa-${i}">${coresHtml(p,i)}</div>`) : `<div id="coresCaixa-${i}"></div>`}
+        ${(p.descricao || p.medida) ? acordeao("✨ Descrição e detalhes", `
+          ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+          ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}`) : ""}
+        ${acordeao("📅 Data para receber", `
+          <label>Quando você deseja receber a peça?</label>
+          <div class="calendario" id="calendario-${i}"></div>
+          <input type="hidden" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}">
+          <label>Retirada: manhã, tarde ou noite?
+            <select id="hora-${i}">
+              <option value="manhã">Manhã</option>
+              <option value="tarde">Tarde</option>
+              <option value="noite">Noite</option>
+            </select>
+          </label>
+          <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>`)}
+        ${acordeao("💳 Pagamento", pagamentoHtml(p,i))}
+        ${acordeao("👤 Seus dados", `
+          <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name" value="${esc(nomeSalvo())}"></label>
+          <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
+          <label>Seu WhatsApp (para avisarmos do pedido e das parcelas)<input type="tel" id="whatsCliente-${i}" placeholder="Ex.: (98) 99999-9999" autocomplete="tel" value="${esc(whatsSalvo())}"></label>`)}
+        ${avaliacoesHtml(p) ? acordeao("⭐ Avaliações", avaliacoesHtml(p)) : ""}
+        ${relacionadasHtml(p,i) ? acordeao("💜 Você também pode gostar", relacionadasHtml(p,i)) : ""}
         <a class="pedir" href="#" onclick="pedir(${i});return false;">${estoqueDaPeca(p)===0 ? "Esgotado — chama no WhatsApp" : "Finalizar encomenda no WhatsApp"}</a>
       </div>
     </article>`;
@@ -761,16 +837,40 @@ function pedir(i){
     "📅 Quero receber: " + data + ", no período da " + hora + "\n" +
     (foto ? "📷 Foto da peça: " + foto + "\n" : "") +
     "\nPode confirmar meu pedido?";
+  const whatsCliente = (document.getElementById("whatsCliente-"+i)||{}).value || "";
+  salvarIdentidade(nomeCliente, whatsCliente.trim());
   registrarPedido({
     peca_nome: p.nome,
     tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · retirada " + hora + " · " + rotuloForma),
     valor: precoInfo.final,
     cliente_nome: nomeCliente,
-    cliente_whatsapp: "",
+    cliente_whatsapp: whatsCliente.trim(),
     retirada_em: campoData.value,
     status: "em-producao"
   });
+  if(forma==="parcelado-vista"){
+    const entrada = Number(document.getElementById("entrada-"+i).value);
+    const plano = planoParcelado(precoInfo.final, entrada, document.getElementById("parcelas-"+i).value);
+    registrarParcelado({
+      cliente_nome: nomeCliente, nome_normalizado: chaveNomeLoja(nomeCliente),
+      cliente_whatsapp: whatsCliente.trim(), peca_nome: p.nome,
+      total: precoInfo.final, entrada: plano.entradaEfetiva,
+      parcelas: plano.parcelas, valor_parcela: plano.valorParcela,
+      parcelas_pagas: 0, ritmo: document.getElementById("ritmo-"+i).value
+    });
+  }
   location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
+}
+function registrarParcelado(registro){
+  try{
+    fetch(window.LOJA.supabaseUrl + "/rest/v1/parcelados", {
+      method:"POST",
+      headers:{ apikey: window.LOJA.supabaseAnonKey,
+        Authorization: "Bearer " + window.LOJA.supabaseAnonKey,
+        "Content-Type":"application/json", Prefer:"return=minimal" },
+      body: JSON.stringify(registro), keepalive:true
+    }).catch(()=>{});
+  }catch(e){}
 }
 
 
@@ -971,12 +1071,14 @@ function copiarPixCodigo(i){
 async function buscarCliente(nome){
   const chave = chaveNomeLoja(nome);
   const cab = { apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey };
-  let compras = 0, selos = 0, cuponsCliente = [];
+  let compras = 0, selos = 0, cuponsCliente = [], meusPedidos = [], meusParcelados = [];
   try{
-    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pedidos?select=cliente_nome,status", {headers:cab});
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pedidos?select=*&order=criado_em.desc", {headers:cab});
     const pedidos = await r.json();
-    if(Array.isArray(pedidos)) compras = pedidos.filter(p=>
-      chaveNomeLoja(p.cliente_nome)===chave && p.status!=="cancelado").length;
+    if(Array.isArray(pedidos)){
+      meusPedidos = pedidos.filter(p=>chaveNomeLoja(p.cliente_nome)===chave && p.status!=="cancelado");
+      compras = meusPedidos.length;
+    }
   }catch(e){}
   try{
     const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/fidelidade?select=*&nome_normalizado=eq." +
@@ -990,7 +1092,13 @@ async function buscarCliente(nome){
     const ccs = await r.json();
     if(Array.isArray(ccs)) cuponsCliente = ccs.filter(c=>!c.usado && (!c.expira_em || new Date(c.expira_em)>new Date()));
   }catch(e){}
-  return {compras, selos, cuponsCliente};
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/parcelados?select=*&nome_normalizado=eq." +
+      encodeURIComponent(chave) + "&order=criado_em.desc", {headers:cab});
+    const pars = await r.json();
+    if(Array.isArray(pars)) meusParcelados = pars;
+  }catch(e){}
+  return {compras, selos, cuponsCliente, meusPedidos, meusParcelados};
 }
 function descontoFidelidade(selos){
   const r = regrasFidelidade();
@@ -1060,10 +1168,10 @@ function mostrarFidelidade(){
   const r = regrasFidelidade();
   const regra = regraCupomCompra();
   document.getElementById("areaCliente").innerHTML = `
-    <div class="infoBox"><h3>Meu cartão fidelidade 💜</h3>
-    <p>Coloca seu nome e sobrenome para ver suas compras, seus selos e seus cupons.</p>
-    <label>Nome e sobrenome<input type="text" id="nomeFidelidade" placeholder="Ex.: Maria Silva"></label>
-    <button type="button" class="copiarPix" onclick="consultarFidelidade()">Ver meu cartão</button>
+    <div class="infoBox"><h3>Minha conta 💜</h3>
+    <p>Aqui você vê o andamento dos seus pedidos, suas parcelas, seu cartão fidelidade e seus cupons.</p>
+    <label>Nome e sobrenome<input type="text" id="nomeFidelidade" placeholder="Ex.: Maria Silva" value="${esc(nomeSalvo())}"></label>
+    <button type="button" class="copiarPix" onclick="consultarFidelidade()">Ver minha conta</button>
     <div id="resultadoFidelidade"></div>
     <p class="ajudaNome">A cada compra concluída, a Amor em Crochê marca um coração no seu cartão.
       Com ${r.selos1} selos, a compra seguinte tem ${r.pct1}% de desconto.
@@ -1092,7 +1200,25 @@ async function consultarFidelidade(){
     (c.expira_em ? ", válido até " + new Date(c.expira_em).toLocaleDateString("pt-BR") : "") + `</p>`).join("");
   const cupomCompra = cliente.compras + 1 === Number(regra.compra)
     ? `<p>🎟️ Sua próxima é a ${regra.compra}ª compra: cupom de ${regra.pct}% liberado, válido por ${regra.diasUteis} dias úteis!</p>` : "";
-  document.getElementById("resultadoFidelidade").innerHTML = `
+  salvarIdentidade(nome);
+  const rotuloStatus = {"em-producao":"🧶 Em andamento","pronto":"🎉 Pronto para retirada",
+    "retirado":"✅ Concluído","concluido":"✅ Concluído","cancelado":"Cancelado"};
+  const pedidosHtml = cliente.meusPedidos.length
+    ? "<h3>Andamento dos meus pedidos 📦</h3>" + cliente.meusPedidos.map(p=>
+        `<div class="avaliacao"><strong>${esc(p.peca_nome)}</strong> — ${brl(p.valor)}<br>
+         <span class="statusPedido">${rotuloStatus[p.status]||esc(p.status)}</span></div>`).join("")
+    : "<p>Você ainda não tem pedidos por aqui 💜</p>";
+  const parceladosHtml = cliente.meusParcelados.length
+    ? "<h3>Minhas parcelas (parcelado à vista) 💳</h3>" + cliente.meusParcelados.map(par=>{
+        const pagas = Number(par.parcelas_pagas)||0, total = Number(par.parcelas)||0;
+        const restante = Math.max(0,(total-pagas)*(Number(par.valor_parcela)||0));
+        return `<div class="avaliacao"><strong>${esc(par.peca_nome)}</strong> — total ${brl(par.total)}<br>
+          Entrada: ${brl(par.entrada)} · ${total}x de ${brl(par.valor_parcela)} (${esc(par.ritmo||"")})<br>
+          Parcelas pagas: ${"💜".repeat(pagas)}${"🤍".repeat(Math.max(0,total-pagas))} ${pagas} de ${total}<br>
+          ${restante>0 ? "Falta pagar: <strong>"+brl(restante)+"</strong> — você recebe a peça quando terminar de pagar 💜"
+                        : "✅ Tudo pago! Sua peça já pode ser retirada 🎉"}</div>`;
+      }).join("") : "";
+  document.getElementById("resultadoFidelidade").innerHTML = pedidosHtml + parceladosHtml + `
     <div class="cartaoFidelidade">
       <strong>${esc(nome)}</strong>
       <div class="coracoes">${coracoes}</div>
@@ -1116,6 +1242,49 @@ function mostrarInformacoes(){
     <div class="infoBox"><h3>Cuidados com a peça</h3><p class="textoInfo">${esc(textos.cuidados)}</p></div>
     <div class="infoBox"><h3>Perguntas frequentes</h3><p class="textoInfo">${esc(textos.faq)}</p></div>
     ${avaliacoesGerais}`;
+}
+
+function mostrarAvaliacoesGerais(){
+  const lista = AVALIACOES.length ? AVALIACOES.map(a=>`
+    <div class="avaliacao"><strong>${"⭐".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
+    ${a.peca_nome ? `<br><span class="categoria">${esc(a.peca_nome)}</span>` : ""}
+    <p>${esc(a.texto)}</p>${a.foto_url ? `<img src="${esc(a.foto_url)}" alt="Foto da cliente">` : ""}</div>`).join("")
+    : "<p>Ainda não tem avaliação aqui. Seja a primeira a contar como foi sua compra 💜</p>";
+  document.getElementById("areaAvaliacoes").innerHTML = `
+    <div class="infoBox"><h3>Avaliações das clientes ⭐</h3>${lista}</div>
+    <div class="infoBox"><h3>Conta como foi sua compra 💜</h3>
+      <label>Nome e sobrenome<input type="text" id="fbNome" placeholder="Ex.: Maria Silva" value="${esc(nomeSalvo())}"></label>
+      <label>Peça que você comprou<input type="text" id="fbPeca" placeholder="Ex.: Vestido Dourado"></label>
+      <label>Estrelas<select id="fbEstrelas"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+      <label>Seu comentário<textarea id="fbTexto" rows="3" placeholder="Conta o que você achou da peça..."></textarea></label>
+      <button type="button" class="copiarPix" onclick="enviarAvaliacao()">Enviar avaliação 💜</button>
+      <p id="msgFeedback"></p>
+    </div>`;
+}
+async function enviarAvaliacao(){
+  const nome = document.getElementById("fbNome").value.trim().replace(/\s+/g," ");
+  const texto = document.getElementById("fbTexto").value.trim();
+  if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca nome e sobrenome 💜"); return; }
+  if(!texto){ alert("Escreve seu comentário 💜"); return; }
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/avaliacoes", {
+      method:"POST",
+      headers:{ apikey: window.LOJA.supabaseAnonKey,
+        Authorization: "Bearer " + window.LOJA.supabaseAnonKey,
+        "Content-Type":"application/json", Prefer:"return=representation" },
+      body: JSON.stringify({nome, peca_nome:document.getElementById("fbPeca").value.trim(),
+        estrelas:Number(document.getElementById("fbEstrelas").value), texto, ativa:true})
+    });
+    if(!r.ok) throw new Error("falhou");
+    const dados = await r.json();
+    if(Array.isArray(dados) && dados[0]) AVALIACOES.unshift(dados[0]);
+    salvarIdentidade(nome);
+    mostrarAvaliacoesGerais();
+    document.getElementById("msgFeedback").textContent = "Avaliação enviada, obrigada pelo carinho! 💜";
+  }catch(e){
+    document.getElementById("msgFeedback").textContent =
+      "Não consegui enviar agora. Manda seu comentário no WhatsApp que a gente coloca aqui 💜";
+  }
 }
 
 document.getElementById("secoes").addEventListener("click", e=>{

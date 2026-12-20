@@ -82,6 +82,7 @@
     <button data-aba="minhasCategorias" onclick="mostrarAba('minhasCategorias')">Minhas categorias</button>
     <button data-aba="agenda" onclick="mostrarAba('agenda')">Minha agenda</button>
     <button data-aba="logomarca" onclick="mostrarAba('logomarca')">Logomarca</button>
+    <button data-aba="parceladoVista" onclick="mostrarAba('parceladoVista')">Parcelado à vista</button>
     <button data-aba="pedidos" onclick="mostrarAba('pedidos')">Pedidos<span class="badge" id="badgePedidos" hidden>0</span></button>
     <button data-aba="clientes" onclick="mostrarAba('clientes')">Clientes</button>
     <button data-aba="cupons" onclick="mostrarAba('cupons')">Cupons</button>
@@ -316,6 +317,13 @@
     </div>
     <button onclick="salvarAgenda()">Salvar agenda</button>
     <p id="msgAgenda"></p>
+  </section>
+
+  <section class="cartao" id="parceladoVista" hidden>
+    <h2>Compras parceladas à vista 💳</h2>
+    <p>Só as compras no <strong>parcelado à vista sem cartão</strong>: você marca cada parcela paga
+      e manda a cobrança para a cliente. Ela só recebe a peça quando terminar de pagar 💜</p>
+    <div id="listaParcelados"></div>
   </section>
 
   <section class="cartao" id="pedidos" hidden>
@@ -959,17 +967,88 @@ async function listarPedidos(){
   if(badge){ badge.textContent = novos; badge.hidden = !novos; }
   $("listaPedidos").innerHTML = (data||[]).length ? data.map((p,idx) => `
     <div class="cartao${idx===0 && p.status==="em-producao" ? " pedidoNovo" : ""}">${idx===0 && p.status==="em-producao" ? "🆕 <strong>Pedido novo!</strong><br>" : ""}<strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
-    ${esc(p.cliente_nome||"")} ${esc(p.cliente_whatsapp||"")}<br>Status: ${esc(p.status)}
+    ${esc(p.cliente_nome||"")} ${esc(p.cliente_whatsapp||"")}<br>
+    Andamento: <strong>${({"em-producao":"🧶 Em andamento","pronto":"🎉 Pronto para retirada","retirado":"✅ Concluído","concluido":"✅ Concluído","cancelado":"Cancelado"})[p.status]||esc(p.status)}</strong>
     <div class="status">
-      <button onclick="status('${p.id}','em-producao')">Em produção</button>
-      <button onclick="status('${p.id}','pronto')">Pronto</button>
-      <button onclick="status('${p.id}','retirado')">Retirado</button>
+      <button onclick="status('${p.id}','em-producao')">Em andamento</button>
+      <button onclick="status('${p.id}','pronto')">Pronto para retirada</button>
+      <button onclick="status('${p.id}','retirado')">Concluído ✅</button>
     </div></div>`).join("")
     : "<p>Nenhum pedido ainda 💜</p>";
 }
 async function status(id, s){
   await sb.from("pedidos").update({status:s}).eq("id", id);
+  const pedido = PEDIDOS_TODOS.find(p=>p.id===id);
   listarPedidos(); listarClientes();
+  if(s==="retirado" && pedido){
+    const primeiro = (pedido.cliente_nome||"").split(" ")[0];
+    const texto = "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. " +
+      "Seu pedido (" + pedido.peca_nome + ") foi concluído, obrigada pela confiança! 🧶\n\n" +
+      "Você pode avaliar sua compra lá no site? É rapidinho: abre " +
+      location.origin + " , toca na aba Avaliações ⭐ e conta como foi. " +
+      "Seu comentário ajuda muito a gente! Feito com a mão e com o coração 💜";
+    const numero = String(pedido.cliente_whatsapp||"").replace(/\D/g,"");
+    if(numero.length>=10){
+      const completo = numero.startsWith("55") ? numero : "55"+numero;
+      window.open("https://wa.me/"+completo+"?text="+encodeURIComponent(texto), "_blank");
+    } else if(navigator.clipboard){
+      navigator.clipboard.writeText(texto);
+      alert("Pedido concluído ✅ A cliente não deixou o WhatsApp no site, então copiei a mensagem pedindo a avaliação para você colar na conversa com ela 💜");
+    }
+  }
+}
+
+/* ===== Parcelado à vista: monitoramento e cobrança ===== */
+let PARCELADOS_TODOS = [];
+async function listarParcelados(){
+  const { data, error } = await sb.from("parcelados").select("*").order("criado_em",{ascending:false});
+  if(error){
+    $("listaParcelados").innerHTML = "<p>Para ver as compras parceladas aqui, roda o texto novo no SQL Editor do Supabase (tabela parcelados) 💜</p>";
+    return;
+  }
+  PARCELADOS_TODOS = data || [];
+  $("listaParcelados").innerHTML = PARCELADOS_TODOS.length ? PARCELADOS_TODOS.map(par=>{
+    const pagas = Number(par.parcelas_pagas)||0, total = Number(par.parcelas)||0;
+    const restante = Math.max(0, Math.round((total-pagas)*(Number(par.valor_parcela)||0)*100)/100);
+    const caixinhas = Array.from({length:total},(_,n)=>
+      `<label class="marcador"><input type="checkbox" ${n<pagas?"checked":""}
+         onchange="marcarParcela('${par.id}',${n+1},this.checked)"><span>Parcela ${n+1} — ${brl(par.valor_parcela)}</span></label>`).join("");
+    return `<div class="cartao"><strong>${esc(par.cliente_nome)}</strong> ${esc(par.cliente_whatsapp||"")}<br>
+      🧶 ${esc(par.peca_nome)} — total ${brl(par.total)}<br>
+      Entrada: ${brl(par.entrada)} · ${total}x de ${brl(par.valor_parcela)} (${esc(par.ritmo||"")})<br>
+      ${restante>0 ? "Falta receber: <strong>"+brl(restante)+"</strong> ("+(total-pagas)+" parcelas)"
+                    : "✅ <strong>Tudo pago — peça liberada para retirada!</strong>"}
+      ${caixinhas}
+      <div class="status"><button onclick="cobrarParcelado('${par.id}')">Cobrar no WhatsApp 📲</button></div>
+    </div>`;
+  }).join("") : "<p>Nenhuma compra parcelada à vista ainda 💜</p>";
+}
+async function marcarParcela(id, numero, marcada){
+  const par = PARCELADOS_TODOS.find(p=>p.id===id); if(!par) return;
+  const pagas = marcada ? numero : numero-1;
+  await sb.from("parcelados").update({parcelas_pagas:pagas}).eq("id", id);
+  listarParcelados();
+}
+function cobrarParcelado(id){
+  const par = PARCELADOS_TODOS.find(p=>p.id===id); if(!par) return;
+  const pagas = Number(par.parcelas_pagas)||0, total = Number(par.parcelas)||0;
+  const restante = Math.max(0, Math.round((total-pagas)*(Number(par.valor_parcela)||0)*100)/100);
+  const primeiro = (par.cliente_nome||"").split(" ")[0];
+  const texto = restante>0
+    ? "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. Passando para lembrar da sua parcela " +
+      (pagas+1) + " de " + total + " da peça " + par.peca_nome + ": " + brl(par.valor_parcela) +
+      " (" + (par.ritmo||"") + "). Falta " + brl(restante) + " para quitar e retirar sua peça 🧶 " +
+      "Pode pagar no Pix e me mandar o comprovante aqui. Obrigada!"
+    : "Oi, " + primeiro + "! 💜 Aqui é a Amor em Crochê. Você terminou de pagar sua peça " +
+      par.peca_nome + " 🎉 Ela já está liberada para retirada, combina o dia comigo aqui!";
+  const numero = String(par.cliente_whatsapp||"").replace(/\D/g,"");
+  if(numero.length>=10){
+    const completo = numero.startsWith("55") ? numero : "55"+numero;
+    window.open("https://wa.me/"+completo+"?text="+encodeURIComponent(texto), "_blank");
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(texto);
+    alert("A cliente não deixou o WhatsApp no site, então copiei a mensagem de cobrança para você colar na conversa com ela 💜");
+  }
 }
 
 /* ===== Clientes: quantas compras cada pessoa já fez ===== */
@@ -1104,7 +1183,7 @@ async function salvarAgenda(){
 
 
 /* ===== Abas do painel: uma seção de cada vez, sem rolar a tela ===== */
-const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","pedidos","clientes","cupons","avaliacoes","relatorios","configuracoes"];
+const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","parceladoVista","pedidos","clientes","cupons","avaliacoes","relatorios","configuracoes"];
 function mostrarAba(aba){
   ABAS_PAINEL.forEach(id=>{ const s = $(id); if(s) s.hidden = id!==aba; });
   document.querySelectorAll("#abasPainel button").forEach(b=>
@@ -1115,6 +1194,7 @@ function mostrarAba(aba){
   if(aba==="relatorios") desenharRelatorio();
   if(aba==="configuracoes") carregarConfiguracoes();
   if(aba==="pedidos") listarPedidos();
+  if(aba==="parceladoVista") listarParcelados();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
