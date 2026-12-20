@@ -19,6 +19,11 @@
   .peca .foto img{width:100%;height:100%;object-fit:contain}
   .carrossel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%}
   .carrossel img{flex:0 0 100%;scroll-snap-align:center}
+  .foto{position:relative}
+  .bolinhas{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:6px;justify-content:center;pointer-events:none}
+  .bolinhas span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.65);border:1px solid var(--lilas)}
+  .bolinhas span.ativa{background:var(--lilas-escuro)}
+  .arrasta{position:absolute;top:10px;right:10px;background:rgba(123,79,166,.85);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;pointer-events:none}
   .preco{font-size:22px;font-weight:700;color:var(--lilas-escuro)}
   select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px}
   .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
@@ -92,7 +97,14 @@ function fotosHtml(p){
   const fotos = fotosDaPeca(p);
   if(!fotos.length) return "Foto da peça";
   if(fotos.length===1) return `<img src="${fotos[0]}" alt="${p.nome}">`;
-  return `<div class="carrossel">` + fotos.map(f=>`<img src="${f}" alt="${p.nome}">`).join("") + `</div>`;
+  return `<div class="carrossel" onscroll="rolarFoto(this)">` + fotos.map(f=>`<img src="${f}" alt="${p.nome}">`).join("") + `</div>` +
+    `<div class="arrasta">Arrasta para o lado ›</div>` +
+    `<div class="bolinhas">` + fotos.map((_,n)=>`<span class="${n===0?"ativa":""}"></span>`).join("") + `</div>`;
+}
+function rolarFoto(el){
+  const n = Math.round(el.scrollLeft / el.clientWidth);
+  const bolinhas = el.parentElement.querySelectorAll(".bolinhas span");
+  bolinhas.forEach((b,i)=>b.classList.toggle("ativa", i===n));
 }
 function mostrar(){
   const grade = document.getElementById("grade");
