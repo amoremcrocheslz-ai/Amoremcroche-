@@ -34,6 +34,7 @@
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
     <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)<input id="foto" type="file" accept="image/*" multiple></label>
+    <label>Prazo para ficar pronta (dias)<input id="prazo" inputmode="numeric" placeholder="Ex.: 3"></label>
     <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
     <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
     <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
@@ -43,6 +44,14 @@
     <p id="msg"></p>
     <h3>Peças no site</h3>
     <ul id="lista"></ul>
+  </section>
+
+  <section class="cartao" id="agenda">
+    <h2>Minha agenda</h2>
+    <p>Marca os dias em que sua agenda está <strong>fechada</strong> (sem vaga para retirada). A cliente não consegue escolher esses dias.</p>
+    <div id="diasAgenda"></div>
+    <button onclick="salvarAgenda()">Salvar agenda</button>
+    <p id="msgAgenda"></p>
   </section>
 
   <section class="cartao" id="pedidos">
@@ -75,6 +84,7 @@ async function salvar(){
     foto_url = JSON.stringify(urls);
   }
   const tamanhos = {};
+  const prazo = parseInt($("prazo").value); if(prazo) tamanhos._prazoDias = prazo;
   [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([t,id])=>{
     const v = preco(id); if(v) tamanhos[t] = v;
   });
@@ -101,6 +111,7 @@ function editar(id){
   const p = (window._pecas||[]).find(x=>x.id===id); if(!p) return;
   editandoId = id;
   $("nome").value = p.nome; $("secao").value = p.secao; $("descricao").value = p.descricao||"";
+  $("prazo").value = p.tamanhos && p.tamanhos._prazoDias ? p.tamanhos._prazoDias : "";
   [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([tam,campo])=>{
     $(campo).value = p.tamanhos && p.tamanhos[tam] ? String(p.tamanhos[tam]).replace(".",",") : "";
   });
@@ -126,7 +137,25 @@ async function listarPedidos(){
 async function status(id, s){
   await sb.from("pedidos").update({status:s}).eq("id", id); listarPedidos();
 }
-listar(); listarPedidos();
+async function desenharAgenda(){
+  const { data } = await sb.from("agenda").select("*");
+  const fechados = new Set((data||[]).filter(d=>d.fechado).map(d=>d.dia));
+  const hoje = new Date(); let html = "";
+  for(let n=0;n<30;n++){
+    const d = new Date(hoje); d.setDate(hoje.getDate()+n);
+    const iso = d.toISOString().slice(0,10);
+    const rotulo = d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
+    html += `<label style="font-weight:400"><input type="checkbox" class="diaFechado" value="${iso}" ${fechados.has(iso)?"checked":""} style="width:auto"> ${rotulo} — agenda fechada</label>`;
+  }
+  $("diasAgenda").innerHTML = html;
+}
+async function salvarAgenda(){
+  const marcados = [...document.querySelectorAll(".diaFechado:checked")].map(c=>c.value);
+  await sb.from("agenda").delete().neq("dia","1900-01-01");
+  if(marcados.length) await sb.from("agenda").insert(marcados.map(dia=>({dia,fechado:true})));
+  $("msgAgenda").textContent = "Agenda salva 💜";
+}
+listar(); listarPedidos(); desenharAgenda();
 </script>
 </body>
 </html>

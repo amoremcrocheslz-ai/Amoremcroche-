@@ -67,7 +67,12 @@ function datasRetirada(){
   return opcoes.join("");
 }
 function trocarData(i){
-  const data = document.getElementById("data-"+i).value;
+  const campo = document.getElementById("data-"+i);
+  if(DIAS_FECHADOS.has(campo.value)){
+    alert("Nesse dia a agenda está fechada 💜 Escolhe outro dia, por favor.");
+    campo.value = campo.min;
+  }
+  const data = campo.value;
   document.getElementById("hora-"+i).innerHTML =
     horariosDoDia(data).map(h=>`<option>${h}</option>`).join("");
 }
@@ -85,6 +90,13 @@ async function carregar(){
       const fixas = (window.PECAS_EXEMPLO || []).filter(p=>!nomesDoPainel.has(p.nome.trim().toLowerCase()));
       PECAS = [...fixas, ...doPainel];
     }
+  }catch(e){}
+  try{
+    const r2 = await fetch(window.LOJA.supabaseUrl + "/rest/v1/agenda?select=*", {
+      headers:{ apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey }
+    });
+    const agenda = await r2.json();
+    if(Array.isArray(agenda)) DIAS_FECHADOS = new Set(agenda.filter(d=>d.fechado).map(d=>d.dia));
   }catch(e){}
   mostrar();
 }
@@ -106,6 +118,11 @@ function rolarFoto(el){
   const bolinhas = el.parentElement.querySelectorAll(".bolinhas span");
   bolinhas.forEach((b,i)=>b.classList.toggle("ativa", i===n));
 }
+function dataMinima(p){
+  const d = new Date(); d.setDate(d.getDate() + (p.tamanhos._prazoDias||0));
+  return d.toISOString().slice(0,10);
+}
+let DIAS_FECHADOS = new Set();
 function mostrar(){
   const grade = document.getElementById("grade");
   const pecas = PECAS.filter(p=>p.secao===secaoAtual);
@@ -113,12 +130,12 @@ function mostrar(){
   grade.innerHTML = pecas.map((p,i)=>{
     const tamanhos = ["PP","P","M","G","GG"].filter(tam=>p.tamanhos[tam]);
     const opcoes = tamanhos.map(t=>`<option value="${t}">${t} — ${brl(p.tamanhos[t])}</option>`).join("");
-    const horas = horariosDoDia(new Date().toISOString().slice(0,10)).map(h=>`<option>${h}</option>`).join("");
+    const horas = horariosDoDia(dataMinima(p)).map(h=>`<option>${h}</option>`).join("");
     return `<article class="peca">
       <div class="foto">${fotosHtml(p)}</div>
       <h2>${p.nome}</h2><p>${p.descricao||""}</p>
       <label>Tamanho e preço<select id="tam-${i}">${opcoes}</select></label>
-      <label>Quando você deseja receber a peça?<select id="data-${i}" onchange="trocarData(${i})">${datasRetirada()}</select></label>
+      <label>Quando você deseja receber a peça?${p.tamanhos._prazoDias?` (fica pronta em ${p.tamanhos._prazoDias} dias)`:""}<input type="date" id="data-${i}" min="${dataMinima(p)}" value="${dataMinima(p)}" onchange="trocarData(${i})"></label>
       <label>Horário de retirada<select id="hora-${i}">${horas}</select></label>
       <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
     </article>`;
