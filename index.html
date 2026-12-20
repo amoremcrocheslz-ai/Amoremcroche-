@@ -49,9 +49,22 @@ function horariosDeHoje(){
   return window.LOJA.horariosRetirada[dia] || [];
 }
 
+let PECAS = window.PECAS_EXEMPLO || [];
+async function carregar(){
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pecas?select=*&ativa=eq.true", {
+      headers:{ apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey }
+    });
+    const dados = await r.json();
+    if(Array.isArray(dados) && dados.length){
+      PECAS = dados.map(p=>({nome:p.nome, secao:p.secao, descricao:p.descricao, foto:p.foto_url, tamanhos:p.tamanhos}));
+    }
+  }catch(e){}
+  mostrar();
+}
 function mostrar(){
   const grade = document.getElementById("grade");
-  const pecas = (window.PECAS_EXEMPLO||[]).filter(p=>p.secao===secaoAtual);
+  const pecas = PECAS.filter(p=>p.secao===secaoAtual);
   document.getElementById("vazio").hidden = pecas.length>0;
   grade.innerHTML = pecas.map((p,i)=>{
     const tamanhos = Object.keys(p.tamanhos);
@@ -83,7 +96,7 @@ document.getElementById("secoes").addEventListener("click", e=>{
   secaoAtual = e.target.dataset.secao;
   mostrar();
 });
-mostrar();
+carregar();
 </script>
 </body>
 </html>

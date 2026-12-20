@@ -12,62 +12,113 @@
   label{display:block;margin-top:12px;font-weight:600}
   input,select,textarea{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;font-size:16px;margin-top:4px;box-sizing:border-box}
   button{background:var(--lilas);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
-  .aviso{background:#fff3cd;border-radius:12px;padding:14px}
-  .status{display:flex;gap:8px;flex-wrap:wrap} .status button{background:#efe4fb;color:var(--lilas-escuro)}
+  .status{display:flex;gap:8px;flex-wrap:wrap} .status button{background:#efe4fb;color:var(--lilas-escuro);padding:10px 14px}
+  li{margin:8px 0}
 </style>
 </head>
 <body>
 <main>
   <h1>Painel da Amor em Crochê 💜</h1>
-  <p class="aviso"><strong>Prévia do painel.</strong> Enquanto o Supabase não estiver conectado, o que você cadastrar aqui fica salvo só neste aparelho, para testar. Depois de conectar, as peças e os pedidos ficam na sua conta e aparecem para as clientes.</p>
 
-  <section class="cartao">
+  <section class="cartao" id="login">
+    <h2>Entrar</h2>
+    <label>E-mail<input id="email" type="email" value="amoremcrocheslz@gmail.com"></label>
+    <label>Senha<input id="senha" type="password"></label>
+    <button onclick="entrar()">Entrar no painel</button>
+    <p id="msgLogin"></p>
+  </section>
+
+  <section class="cartao" id="cadastro" hidden>
     <h2>Cadastrar peça</h2>
-    <label>Nome da peça<input id="nome" placeholder="Ex.: Top Olho Grego"></label>
+    <label>Nome da peça<input id="nome" placeholder="Ex.: Vestido Dourado"></label>
     <label>Seção
       <select id="secao">
         <option value="promocoes">Promoções</option>
         <option value="pronta-entrega">Pronta entrega</option>
-        <option value="sob-encomenda">Sob encomenda</option>
+        <option value="sob-encomenda" selected>Sob encomenda</option>
       </select>
     </label>
-    <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: 100% algodão, regulável"></textarea></label>
-    <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="119,99"></label>
-    <label>Preço M (R$)<input id="precoM" inputmode="decimal"></label>
-    <label>Preço G (R$)<input id="precoG" inputmode="decimal"></label>
+    <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
+    <label>Foto da peça<input id="foto" type="file" accept="image/*"></label>
+    <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
+    <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
+    <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
+    <label>Preço G (R$)<input id="precoG" inputmode="decimal" placeholder="395"></label>
     <label>Preço GG (R$)<input id="precoGG" inputmode="decimal"></label>
-    <button onclick="salvar()">Salvar peça (prévia)</button>
+    <button onclick="salvar()">Salvar peça no site</button>
     <p id="msg"></p>
+    <h3>Peças no site</h3>
     <ul id="lista"></ul>
   </section>
 
-  <section class="cartao">
+  <section class="cartao" id="pedidos" hidden>
     <h2>Pedidos</h2>
-    <p>Quando o Supabase estiver conectado, cada pedido aparece aqui e você marca o andamento:</p>
-    <div class="status">
-      <button>Em produção</button><button>Pronto</button><button>Retirado</button>
-    </div>
+    <div id="listaPedidos"></div>
   </section>
 </main>
+<script src="config.js atualizado.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const chave="amoremcroche-pecas-previa";
-const ler=()=>JSON.parse(localStorage.getItem(chave)||"[]");
-function desenhar(){
-  document.getElementById("lista").innerHTML=ler().map(p=>`<li>${p.nome} — ${p.secao}</li>`).join("");
+const sb = supabase.createClient(window.LOJA.supabaseUrl, window.LOJA.supabaseAnonKey);
+const $ = id => document.getElementById(id);
+const preco = id => { const v = $(id).value.replace(".","").replace(",","."); return v ? parseFloat(v) : null; };
+
+async function entrar(){
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  if(error){ $("msgLogin").textContent = "Não consegui entrar. Confere o e-mail e a senha 💜"; return; }
+  $("login").hidden = true; $("cadastro").hidden = false; $("pedidos").hidden = false;
+  listar(); listarPedidos();
 }
-function salvar(){
-  const nome=document.getElementById("nome").value.trim();
-  if(!nome){document.getElementById("msg").textContent="Coloca o nome da peça primeiro 💜";return;}
-  const pecas=ler();
-  pecas.push({nome,secao:document.getElementById("secao").value,
-    descricao:document.getElementById("descricao").value,
-    tamanhos:{P:document.getElementById("precoP").value,M:document.getElementById("precoM").value,
-              G:document.getElementById("precoG").value,GG:document.getElementById("precoGG").value}});
-  localStorage.setItem(chave,JSON.stringify(pecas));
-  document.getElementById("msg").textContent="Peça salva na prévia 💜";
-  desenhar();
+
+async function salvar(){
+  const nome = $("nome").value.trim();
+  if(!nome){ $("msg").textContent = "Coloca o nome da peça primeiro 💜"; return; }
+  $("msg").textContent = "Salvando...";
+  let foto_url = "";
+  const arquivo = $("foto").files[0];
+  if(arquivo){
+    const caminho = Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+    const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+    if(error){ $("msg").textContent = "A foto não subiu. Tenta de novo 💜"; return; }
+    foto_url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+  }
+  const tamanhos = {};
+  [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([t,id])=>{
+    const v = preco(id); if(v) tamanhos[t] = v;
+  });
+  const { error } = await sb.from("pecas").insert({
+    nome, secao: $("secao").value, descricao: $("descricao").value, foto_url, tamanhos
+  });
+  if(error){ $("msg").textContent = "Não salvou. Tenta de novo 💜"; return; }
+  $("msg").textContent = "Peça salva no site 💜";
+  $("nome").value = ""; $("descricao").value = ""; $("foto").value = "";
+  listar();
 }
-desenhar();
+
+async function listar(){
+  const { data } = await sb.from("pecas").select("*").order("criada_em",{ascending:false});
+  $("lista").innerHTML = (data||[]).map(p =>
+    `<li>${p.nome} — ${p.secao} <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
+}
+async function apagar(id){
+  await sb.from("pecas").delete().eq("id", id); listar();
+}
+
+async function listarPedidos(){
+  const { data } = await sb.from("pedidos").select("*").order("criado_em",{ascending:false});
+  $("listaPedidos").innerHTML = (data||[]).length ? data.map(p => `
+    <div class="cartao"><strong>${p.peca_nome}</strong> — tamanho ${p.tamanho} — R$ ${p.valor}<br>
+    ${p.cliente_nome||""} ${p.cliente_whatsapp||""}<br>Status: ${p.status}
+    <div class="status">
+      <button onclick="status('${p.id}','em-producao')">Em produção</button>
+      <button onclick="status('${p.id}','pronto')">Pronto</button>
+      <button onclick="status('${p.id}','retirado')">Retirado</button>
+    </div></div>`).join("")
+    : "<p>Nenhum pedido ainda 💜</p>";
+}
+async function status(id, s){
+  await sb.from("pedidos").update({status:s}).eq("id", id); listarPedidos();
+}
 </script>
 </body>
 </html>
