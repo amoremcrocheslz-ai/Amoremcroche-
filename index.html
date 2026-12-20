@@ -79,6 +79,25 @@
   .legenda{font-size:14px;margin-top:12px;line-height:1.9}
   .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
   .diaEscolhidoTexto{color:var(--lilas-escuro);font-weight:700;margin:10px 0 0}
+  #busca{max-width:1000px;margin:0 auto;padding:10px 12px 0}
+  #busca input{margin:0}
+  .dePor s{opacity:.65;font-weight:400;font-size:14px}
+  .estoqueAviso{color:#c2185b;font-weight:800}
+  .esgotado{opacity:.75}
+  .pagamentoBox,.infoBox{background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:14px;padding:6px 14px 14px;margin:12px 0}
+  .pagamentoBox h3,.infoBox h3{color:var(--lilas-escuro);margin:12px 0 4px}
+  .resumo{background:#efe4fb;border-radius:12px;padding:12px;font-weight:600;white-space:pre-line}
+  .copiarPix{background:var(--lilas-escuro);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;width:100%}
+  .relacionadas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+  .relacionada{background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:12px;padding:8px;cursor:pointer}
+  .relacionada img{width:100%;height:110px;object-fit:contain}
+  .avaliacao{background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:12px;padding:10px 12px;margin:8px 0}
+  .avaliacao img{max-height:140px;object-fit:contain;border-radius:10px}
+  .cartaoFidelidade{background:linear-gradient(135deg,#efe4fb,#fff);border:2px solid var(--lilas);
+    border-radius:18px;padding:18px;text-align:center;margin:14px 0}
+  .coracoes{font-size:34px;letter-spacing:6px;line-height:1.5}
+  .textoInfo{white-space:pre-line;line-height:1.65}
+  #areaCliente,#areaInfo{max-width:720px;margin:0 auto;padding:0 12px 40px}
 </style>
 </head>
 <body>
@@ -92,13 +111,18 @@
   <button data-secao="pronta-entrega">Pronta entrega</button>
   <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
   <button data-secao="inspiracoes">Inspirações ✨</button>
+  <button data-secao="fidelidade">Meu cartão fidelidade 💜</button>
+  <button data-secao="informacoes">Sobre e dúvidas</button>
 </nav>
+<div id="busca"><input id="campoBusca" type="search" placeholder="🔎 Buscar peça... ex.: vestido, chaveiro, tapete" oninput="buscarPeca()"></div>
 <div id="categorias"></div>
+<div id="areaCliente" hidden></div>
+<div id="areaInfo" hidden></div>
 <main>
   <div class="grade" id="grade"></div>
   <p class="vazio" id="vazio" hidden>Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜</p>
 </main>
-<footer>Retirada: seg a sex 8h–12h e 13h30–18h · sáb e dom 8h–13h<br>Pagamento: Pix ou cartão pela InfinitePay (parcelas no fechamento do pedido)</footer>
+<footer id="rodapeLoja">Retirada: seg a sex 8h–12h e 13h30–18h · sáb e dom 8h–13h<br>Pagamento: Pix ou cartão pela InfinitePay (parcelas no fechamento do pedido)</footer>
 <script src="config.js atualizado.js"></script>
 <script>
 const brl = v => Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -109,6 +133,12 @@ let categoriaAtual = "Todas";
 let PECAS = window.PECAS_EXEMPLO || [];
 let INSPIRACOES = [];
 let DIAS_FECHADOS = new Set();
+let CONFIG_LOJA = {};
+let CUPONS_ATIVOS = [];
+let AVALIACOES = [];
+let BUSCA = "";
+const normalizarTexto = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const chaveNomeLoja = nome => normalizarTexto(nome).replace(/\s+/g," ");
 
 function isoLocal(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -238,6 +268,26 @@ async function carregar(){
       tamanhos:{_detalhes:{cores: Array.isArray(p.cores) ? p.cores : []}}
     }));
   }catch(e){}
+  try{
+    const rc = await fetch(window.LOJA.supabaseUrl + "/rest/v1/configuracoes?select=*", { headers: cab });
+    const confs = await rc.json();
+    if(Array.isArray(confs)) confs.forEach(c=>{ CONFIG_LOJA[c.chave] = c.valor; });
+    if(CONFIG_LOJA.logo){
+      const img = document.getElementById("logoLoja");
+      img.src = CONFIG_LOJA.logo; img.hidden = false;
+      document.getElementById("tituloLoja").hidden = true;
+    }
+  }catch(e){}
+  try{
+    const rcp = await fetch(window.LOJA.supabaseUrl + "/rest/v1/cupons?select=*&ativo=eq.true", { headers: cab });
+    const cupons = await rcp.json();
+    if(Array.isArray(cupons)) CUPONS_ATIVOS = cupons.filter(c=>!c.expira_em || new Date(c.expira_em) > new Date());
+  }catch(e){}
+  try{
+    const rav = await fetch(window.LOJA.supabaseUrl + "/rest/v1/avaliacoes?select=*&ativa=eq.true&order=criada_em.desc", { headers: cab });
+    const avs = await rav.json();
+    if(Array.isArray(avs)) AVALIACOES = avs;
+  }catch(e){}
   desenharCategorias();
   mostrar();
 }
@@ -330,7 +380,8 @@ function rolarFoto(el){
 function mostrarInspiracoes(){
   const grade = document.getElementById("grade");
   const lista = INSPIRACOES.filter(p =>
-    categoriaAtual==="Todas" || p.categoria===categoriaAtual);
+    (categoriaAtual==="Todas" || p.categoria===categoriaAtual) &&
+    (!BUSCA || normalizarTexto(p.nome+" "+(p.categoria||"")).includes(BUSCA)));
   const vazio = document.getElementById("vazio");
   vazio.hidden = lista.length>0;
   vazio.textContent = "Nenhuma inspiração aqui ainda. Chama no WhatsApp que a gente combina 💜";
@@ -394,13 +445,26 @@ function pedirOrcamento(i){
     "\nPode me passar o orçamento e o prazo?";
   location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
 }
+function buscarPeca(){
+  BUSCA = normalizarTexto(document.getElementById("campoBusca").value);
+  mostrar();
+}
 function mostrar(){
+  const especial = secaoAtual==="fidelidade" || secaoAtual==="informacoes";
+  document.getElementById("areaCliente").hidden = secaoAtual!=="fidelidade";
+  document.getElementById("areaInfo").hidden = secaoAtual!=="informacoes";
+  document.getElementById("grade").style.display = especial ? "none" : "";
+  document.getElementById("categorias").style.display = especial ? "none" : "";
+  document.getElementById("busca").style.display = especial ? "none" : "";
+  if(secaoAtual==="fidelidade"){ mostrarFidelidade(); return; }
+  if(secaoAtual==="informacoes"){ mostrarInformacoes(); return; }
   if(secaoAtual==="inspiracoes"){ mostrarInspiracoes(); return; }
   document.getElementById("vazio").textContent =
     "Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜";
   const grade = document.getElementById("grade");
   const pecas = PECAS.filter(p => p.secao===secaoAtual &&
-    (categoriaAtual==="Todas" || p.categoria===categoriaAtual));
+    (categoriaAtual==="Todas" || p.categoria===categoriaAtual) &&
+    (!BUSCA || normalizarTexto(p.nome+" "+(p.categoria||"")+" "+(p.descricao||"")).includes(BUSCA)));
   document.getElementById("vazio").hidden = pecas.length>0;
   window._corEscolhida = {};
   grade.innerHTML = pecas.map((p,i)=>{
@@ -425,7 +489,8 @@ function mostrar(){
       <div class="foto" id="foto-${i}">${fotosHtml(p,i)}</div>
       ${p.categoria ? `<span class="categoria">${esc(p.categoria)}</span>` : ""}
       <h2>${esc(p.nome)}</h2>
-      ${aPartir ? `<p class="preco">a partir de ${brl(aPartir)}</p>` : ""}
+      ${aPartir ? precoCardHtml(p, aPartir) : ""}
+      ${estoqueHtml(p)}
       ${coresDaPeca(p).length ? `<div class="miniCores">${coresDaPeca(p).map(c=>
         `<span style="background:${hexSeguro(c.hex)}" title="${esc(c.nome)}"></span>`).join("")}</div>` : ""}
       <p class="toque">Toca para ver os detalhes 💜</p>
@@ -452,12 +517,15 @@ function mostrar(){
         <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>
         <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
         <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
-        <a class="pedir" href="#" onclick="pedir(${i});return false;">Finalizar encomenda no WhatsApp</a>
+        ${pagamentoHtml(p,i)}
+        ${avaliacoesHtml(p)}
+        ${relacionadasHtml(p,i)}
+        <a class="pedir" href="#" onclick="pedir(${i});return false;">${estoqueDaPeca(p)===0 ? "Esgotado — chama no WhatsApp" : "Finalizar encomenda no WhatsApp"}</a>
       </div>
     </article>`;
   }).join("");
   window._pecasVisiveis = pecas;
-  pecas.forEach((p,i)=>{ atualizarTotal(i); iniciarCalendario(i); });
+  pecas.forEach((p,i)=>{ atualizarTotal(i); iniciarCalendario(i); atualizarPagamento(i); });
 }
 
 function abrirPeca(i, evento){
@@ -612,6 +680,7 @@ function trocarEscolha(i){
   const base = new Date(estado.selecionada + "T12:00:00");
   estado.mes = new Date(base.getFullYear(), base.getMonth(), 1);
   desenharCalendario(i);
+  atualizarPagamento(i);
 }
 function trocarData(i){
   const campo = document.getElementById("data-"+i);
@@ -644,6 +713,29 @@ function pedir(i){
     ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
   const nomeCliente = nomeCompletoValido(i, "finalizar a encomenda");
   if(!nomeCliente) return;
+  if(estoqueDaPeca(p)===0){
+    alert("Essa peça esgotou 💜 Chama no WhatsApp que a gente combina uma encomenda.");
+  }
+  const precoInfo = precoFinal(i);
+  const forma = document.getElementById("formaPagamento-"+i).value;
+  const rotuloForma = {"pix":"Pix","debito":"Débito",
+    "credito":"Crédito / parcelado no cartão (link da InfinitePay)",
+    "parcelado-vista":"Parcelado à vista sem cartão"}[forma];
+  let textoPagamento = "💳 Pagamento: " + rotuloForma + "\n";
+  if(forma==="pix") textoPagamento += CONFIG_LOJA.pix
+    ? "Vou pagar no Pix e mandar o comprovante aqui.\n"
+    : "Pode me passar a chave Pix? Mando o comprovante aqui.\n";
+  if(forma==="credito") textoPagamento += "Pode gerar o link do cartão para mim?\n";
+  if(forma==="parcelado-vista"){
+    const entrada = Number(document.getElementById("entrada-"+i).value);
+    const plano = planoParcelado(precoInfo.final, entrada, document.getElementById("parcelas-"+i).value);
+    textoPagamento += plano.restante<=0
+      ? "Entrada de " + brl(plano.entradaEfetiva) + " cobre o valor todo.\n"
+      : "Entrada: " + brl(plano.entradaEfetiva) + "\n" +
+        "Restante: " + brl(plano.restante) + " em " + plano.parcelas + "x de " + brl(plano.valorParcela) +
+        " (" + document.getElementById("ritmo-"+i).value + ")\n" +
+        "Quero receber a peça: " + document.getElementById("receberParcelado-"+i).value + "\n";
+  }
   const texto = "Oi, Amor em Crochê! 💜 Meu nome é " + nomeCliente + " e quero pedir esta peça:\n\n" +
     "🧶 Peça: " + p.nome + "\n" +
     (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
@@ -660,20 +752,326 @@ function pedir(i){
       ? "🪪 Personalizado: quero escolher a plaquinha de acrílico aqui no WhatsApp.\n" : "") +
     (escolha.prazo ? "⏳ Prazo: " + textoPrazo(escolha.prazo) + "\n" : "") +
     "💰 Valor" + (escolha.qtdMin>1 ? " total (" + escolha.qtdMin + " un.)" : "") +
-      ": " + brl(escolha.preco) + "\n" +
+      ": " + brl(precoInfo.final) +
+      (precoInfo.pct ? " (de " + brl(precoInfo.base) + ", " + precoInfo.pct + "% off — " + precoInfo.rotulo + ")" : "") + "\n" +
+    textoPagamento +
     "📅 Quero receber: " + data + ", no período da " + hora + "\n" +
     (foto ? "📷 Foto da peça: " + foto + "\n" : "") +
-    "\nPode me passar o Pix ou o link do cartão para pagar?";
+    "\nPode confirmar meu pedido?";
   registrarPedido({
     peca_nome: p.nome,
-    tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · retirada " + hora),
-    valor: escolha.preco,
+    tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · retirada " + hora + " · " + rotuloForma),
+    valor: precoInfo.final,
     cliente_nome: nomeCliente,
     cliente_whatsapp: "",
     retirada_em: campoData.value,
     status: "em-producao"
   });
   location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
+}
+
+
+/* ===== Cupons, fidelidade, pagamento, avaliações, relacionadas, estoque ===== */
+function configJson(chave, padrao){
+  try{ return {...padrao, ...JSON.parse(CONFIG_LOJA[chave] || "{}")}; }catch(e){ return padrao; }
+}
+function regrasFidelidade(){
+  return configJson("fidelidade", {ativo:true, selos1:5, pct1:20, selos2:10, pct2:30});
+}
+function regraCupomCompra(){
+  return configJson("cupomRegra", {compra:3, pct:10, diasUteis:5});
+}
+function estoqueDaPeca(p){
+  const e = detalhesDaPeca(p).estoque;
+  return (e==null || e==="") ? null : Number(e);
+}
+function estoqueHtml(p){
+  const e = estoqueDaPeca(p);
+  if(e===null) return "";
+  if(e<=0) return `<p class="estoqueAviso">Esgotado no momento 💜</p>`;
+  if(e===1) return `<p class="estoqueAviso">⚠️ Só resta 1!</p>`;
+  return `<p class="toque">Restam ${e} em estoque</p>`;
+}
+function cupomGeralPara(p){
+  const validos = CUPONS_ATIVOS.filter(c=>!c.categoria || c.categoria===p.categoria);
+  if(!validos.length) return null;
+  return validos.sort((a,b)=>Number(b.desconto_pct)-Number(a.desconto_pct))[0];
+}
+function precoComPct(valor, pct){
+  return Math.round(Number(valor)*(1-Number(pct)/100)*100)/100;
+}
+function precoCardHtml(p, aPartir){
+  const cupom = cupomGeralPara(p);
+  if(!cupom) return `<p class="preco">a partir de ${brl(aPartir)}</p>`;
+  return `<p class="preco dePor">a partir de <s>${brl(aPartir)}</s> ${brl(precoComPct(aPartir, cupom.desconto_pct))}
+    <br><span class="categoria">Cupom ${esc(cupom.codigo)} · ${esc(cupom.desconto_pct)}% off</span></p>`;
+}
+function entradasParcelado(){
+  const lista = String(CONFIG_LOJA.entradasParcelado || "100, 120")
+    .split(",").map(v=>parseFloat(v.replace(",","."))).filter(v=>v>0);
+  return lista.length ? lista : [100,120];
+}
+function pagamentoHtml(p, i){
+  const entradas = entradasParcelado();
+  return `<div class="pagamentoBox" id="pagamento-${i}">
+    <h3>Forma de pagamento</h3>
+    <label>Como você quer pagar?
+      <select id="formaPagamento-${i}" onchange="atualizarPagamento(${i})">
+        <option value="pix">Pix</option>
+        <option value="debito">Débito</option>
+        <option value="credito">Crédito / parcelado no cartão</option>
+        <option value="parcelado-vista">Parcelado à vista sem cartão</option>
+      </select></label>
+    <div id="pixBox-${i}"></div>
+    <div id="parceladoBox-${i}" hidden>
+      <p>Você dá uma entrada, parcela o restante sem cartão de crédito e recebe a peça
+        quando quitar — ou na data combinada, se não tiver pressa 💜</p>
+      <label>Qual valor de entrada você pode dar?
+        <select id="entrada-${i}" onchange="atualizarPagamento(${i})">
+          ${entradas.map(v=>`<option value="${v}">${brl(v)}</option>`).join("")}
+        </select></label>
+      <label>Em quantas parcelas o restante?
+        <select id="parcelas-${i}" onchange="atualizarPagamento(${i})">
+          <option value="0">Automático (parcelas de até R$ 50)</option>
+          <option value="1">1 parcela</option><option value="2">2 parcelas</option>
+          <option value="3">3 parcelas</option><option value="4">4 parcelas</option>
+          <option value="5">5 parcelas</option><option value="6">6 parcelas</option>
+        </select></label>
+      <label>Quando você quer pagar as parcelas?
+        <select id="ritmo-${i}" onchange="atualizarPagamento(${i})">
+          <option value="todo mês, no início do mês">Todo mês, no início do mês</option>
+          <option value="todo mês, no fim do mês">Todo mês, no fim do mês</option>
+          <option value="início e fim do mês">Início e fim do mês (adiantando)</option>
+          <option value="a combinar no WhatsApp">A combinar no WhatsApp</option>
+        </select></label>
+      <label>Quando quer receber a peça?
+        <select id="receberParcelado-${i}" onchange="atualizarPagamento(${i})">
+          <option value="ao quitar as parcelas">Ao quitar as parcelas</option>
+          <option value="na data escolhida no calendário">Na data escolhida no calendário</option>
+          <option value="a combinar no WhatsApp">A combinar no WhatsApp</option>
+        </select></label>
+    </div>
+    <label>Tem cupom de desconto?
+      <input type="text" id="cupom-${i}" placeholder="Escreve o código do cupom" style="text-transform:uppercase"></label>
+    <button type="button" class="copiarPix" onclick="aplicarCupom(${i})">Aplicar cupom / ver meu desconto</button>
+    <p class="ajudaNome">Com seu nome e sobrenome preenchidos, a gente também confere seu cartão fidelidade 💜</p>
+    <p class="resumo" id="resumo-${i}"></p>
+  </div>`;
+}
+function descontoAtual(i){
+  return (window._descontos && window._descontos[i]) || {pct:0, rotulo:""};
+}
+function precoFinal(i){
+  const p = window._pecasVisiveis[i];
+  const base = escolhaAtual(i).preco;
+  const geral = cupomGeralPara(p);
+  const meu = descontoAtual(i);
+  let pct = 0, rotulo = "";
+  if(geral){ pct = Number(geral.desconto_pct); rotulo = "cupom " + geral.codigo; }
+  if(meu.pct > pct){ pct = meu.pct; rotulo = meu.rotulo; }
+  return {base, pct, rotulo, final: precoComPct(base, pct)};
+}
+function planoParcelado(total, entrada, parcelasEscolhidas){
+  const restante = Math.round((total - entrada)*100)/100;
+  if(restante <= 0) return {restante:0, parcelas:0, valorParcela:0, entradaEfetiva:total};
+  let parcelas = Number(parcelasEscolhidas) || Math.ceil(restante/50);
+  parcelas = Math.max(1, Math.min(12, parcelas));
+  return {restante, parcelas, valorParcela: Math.round(restante/parcelas*100)/100, entradaEfetiva:entrada};
+}
+function atualizarPagamento(i){
+  const formaEl = document.getElementById("formaPagamento-"+i);
+  if(!formaEl) return;
+  const forma = formaEl.value;
+  const preco = precoFinal(i);
+  const pixBox = document.getElementById("pixBox-"+i);
+  const parcBox = document.getElementById("parceladoBox-"+i);
+  parcBox.hidden = forma!=="parcelado-vista";
+  if(forma==="pix"){
+    pixBox.innerHTML = CONFIG_LOJA.pix
+      ? `<p><strong>Chave Pix:</strong> ${esc(CONFIG_LOJA.pix)}
+           ${CONFIG_LOJA.pixNome ? "<br>Recebedor: " + esc(CONFIG_LOJA.pixNome) : ""}</p>
+         <button type="button" class="copiarPix" onclick="copiarPix()">Copiar chave Pix</button>
+         <p class="ajudaNome">Paga no seu banco e manda o comprovante no WhatsApp 💜</p>`
+      : `<p>A chave Pix vai no WhatsApp para você pagar e mandar o comprovante 💜</p>`;
+  } else if(forma==="credito"){
+    pixBox.innerHTML = `<p>No cartão, a gente gera o link da InfinitePay para você no WhatsApp,
+      com as parcelas aparecendo lá 💜</p>`;
+  } else if(forma==="debito"){
+    pixBox.innerHTML = `<p>No débito, combinamos o pagamento no WhatsApp 💜</p>`;
+  } else {
+    pixBox.innerHTML = "";
+  }
+  let linhas = [];
+  if(preco.pct) linhas.push("Valor: " + brl(preco.base) + " − " + preco.pct + "% (" + preco.rotulo + ") = " + brl(preco.final));
+  else linhas.push("Valor: " + brl(preco.final));
+  if(forma==="parcelado-vista"){
+    const entrada = Number(document.getElementById("entrada-"+i).value);
+    const plano = planoParcelado(preco.final, entrada, document.getElementById("parcelas-"+i).value);
+    if(plano.restante<=0){
+      linhas.push("Entrada de " + brl(plano.entradaEfetiva) + " já cobre o valor todo 💜");
+    } else {
+      linhas.push("Entrada: " + brl(plano.entradaEfetiva));
+      linhas.push("Restante: " + brl(plano.restante) + " em " + plano.parcelas +
+        "x de " + brl(plano.valorParcela) + " (" + document.getElementById("ritmo-"+i).value + ")");
+      linhas.push("Receber a peça: " + document.getElementById("receberParcelado-"+i).value);
+    }
+  }
+  document.getElementById("resumo-"+i).textContent = linhas.join("\n");
+  atualizarTotal(i);
+}
+function copiarPix(){
+  const chave = CONFIG_LOJA.pix || "";
+  if(navigator.clipboard) navigator.clipboard.writeText(chave);
+  alert("Chave Pix copiada 💜");
+}
+async function buscarCliente(nome){
+  const chave = chaveNomeLoja(nome);
+  const cab = { apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey };
+  let compras = 0, selos = 0, cuponsCliente = [];
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pedidos?select=cliente_nome,status", {headers:cab});
+    const pedidos = await r.json();
+    if(Array.isArray(pedidos)) compras = pedidos.filter(p=>
+      chaveNomeLoja(p.cliente_nome)===chave && p.status!=="cancelado").length;
+  }catch(e){}
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/fidelidade?select=*&nome_normalizado=eq." +
+      encodeURIComponent(chave), {headers:cab});
+    const fid = await r.json();
+    if(Array.isArray(fid) && fid[0]) selos = Number(fid[0].selos)||0;
+  }catch(e){}
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/cupons_clientes?select=*&nome_normalizado=eq." +
+      encodeURIComponent(chave), {headers:cab});
+    const ccs = await r.json();
+    if(Array.isArray(ccs)) cuponsCliente = ccs.filter(c=>!c.usado && (!c.expira_em || new Date(c.expira_em)>new Date()));
+  }catch(e){}
+  return {compras, selos, cuponsCliente};
+}
+function descontoFidelidade(selos){
+  const r = regrasFidelidade();
+  if(!r.ativo) return {pct:0, rotulo:""};
+  if(selos >= Number(r.selos2)) return {pct:Number(r.pct2), rotulo:"cartão fidelidade ("+selos+" selos)"};
+  if(selos >= Number(r.selos1)) return {pct:Number(r.pct1), rotulo:"cartão fidelidade ("+selos+" selos)"};
+  return {pct:0, rotulo:""};
+}
+async function aplicarCupom(i){
+  const p = window._pecasVisiveis[i];
+  const codigo = document.getElementById("cupom-"+i).value.trim().toUpperCase().replace(/\s+/g,"");
+  let melhor = {pct:0, rotulo:""};
+  if(codigo){
+    const cupom = CUPONS_ATIVOS.find(c=>String(c.codigo).toUpperCase()===codigo &&
+      (!c.categoria || c.categoria===p.categoria));
+    if(cupom) melhor = {pct:Number(cupom.desconto_pct), rotulo:"cupom " + cupom.codigo};
+    else alert("Esse cupom não vale para esta peça ou já venceu 💜");
+  }
+  const nome = document.getElementById("nomeCliente-"+i).value.trim();
+  if(nome.split(/\s+/).filter(Boolean).length>=2){
+    const cliente = await buscarCliente(nome);
+    const fid = descontoFidelidade(cliente.selos);
+    if(fid.pct > melhor.pct) melhor = fid;
+    cliente.cuponsCliente.forEach(c=>{
+      if(Number(c.desconto_pct) > melhor.pct)
+        melhor = {pct:Number(c.desconto_pct), rotulo:"seu cupom " + c.codigo};
+    });
+    const regra = regraCupomCompra();
+    if(cliente.compras + 1 === Number(regra.compra) && Number(regra.pct) > melhor.pct)
+      melhor = {pct:Number(regra.pct), rotulo:"cupom da sua " + regra.compra + "ª compra"};
+  }
+  window._descontos = window._descontos || {};
+  window._descontos[i] = melhor;
+  atualizarPagamento(i);
+  if(melhor.pct) alert("Desconto de " + melhor.pct + "% aplicado 💜");
+}
+function avaliacoesHtml(p){
+  const lista = AVALIACOES.filter(a=>!a.peca_nome ||
+    normalizarTexto(a.peca_nome)===normalizarTexto(p.nome));
+  if(!lista.length) return "";
+  return `<div class="infoBox"><h3>O que as clientes dizem ⭐</h3>` + lista.slice(0,5).map(a=>`
+    <div class="avaliacao"><strong>${"⭐".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
+    <p>${esc(a.texto)}</p>${a.foto_url ? `<img src="${esc(a.foto_url)}" alt="Foto da cliente">` : ""}</div>`).join("") + `</div>`;
+}
+function relacionadasHtml(p, i){
+  const lista = PECAS.filter(x=>x!==p && x.categoria && x.categoria===p.categoria).slice(0,4);
+  if(!lista.length) return "";
+  return `<div class="infoBox"><h3>Você também pode gostar 💜</h3><div class="relacionadas">` +
+    lista.map(x=>{
+      const foto = fotosDaPeca(x)[0] || "";
+      const aPartir = precoAPartir(x);
+      return `<div class="relacionada" onclick="irParaPeca('${esc(x.nome).replace(/'/g,"")}','${esc(x.secao)}')">
+        ${foto ? `<img src="${esc(foto)}" alt="${esc(x.nome)}">` : ""}
+        <strong>${esc(x.nome)}</strong>${aPartir ? `<br>a partir de ${brl(aPartir)}` : ""}</div>`;
+    }).join("") + `</div></div>`;
+}
+function irParaPeca(nome, secao){
+  secaoAtual = secao; categoriaAtual = "Todas"; BUSCA = "";
+  const campo = document.getElementById("campoBusca"); if(campo) campo.value = "";
+  document.querySelectorAll("#secoes button").forEach(b=>
+    b.classList.toggle("ativo", b.dataset.secao===secao));
+  desenharCategorias(); mostrar();
+  const idx = (window._pecasVisiveis||[]).findIndex(p=>p.nome===nome);
+  if(idx>=0) abrirPeca(idx, {target:document.body});
+}
+function mostrarFidelidade(){
+  const r = regrasFidelidade();
+  const regra = regraCupomCompra();
+  document.getElementById("areaCliente").innerHTML = `
+    <div class="infoBox"><h3>Meu cartão fidelidade 💜</h3>
+    <p>Coloca seu nome e sobrenome para ver suas compras, seus selos e seus cupons.</p>
+    <label>Nome e sobrenome<input type="text" id="nomeFidelidade" placeholder="Ex.: Maria Silva"></label>
+    <button type="button" class="copiarPix" onclick="consultarFidelidade()">Ver meu cartão</button>
+    <div id="resultadoFidelidade"></div>
+    <p class="ajudaNome">A cada compra concluída, a Amor em Crochê marca um coração no seu cartão.
+      Com ${r.selos1} selos, a compra seguinte tem ${r.pct1}% de desconto.
+      Com ${r.selos2} selos, ${r.pct2}% de desconto.
+      E na sua ${regra.compra}ª compra, um cupom de ${regra.pct}% válido por ${regra.diasUteis} dias úteis 💜</p>
+    </div>`;
+}
+async function consultarFidelidade(){
+  const nome = document.getElementById("nomeFidelidade").value.trim().replace(/\s+/g," ");
+  if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca nome e sobrenome 💜"); return; }
+  const cliente = await buscarCliente(nome);
+  const r = regrasFidelidade();
+  const regra = regraCupomCompra();
+  const selosMostrados = Math.min(cliente.selos, Number(r.selos2)||10);
+  const coracoes = "💜".repeat(selosMostrados) +
+    "🤍".repeat(Math.max(0,(Number(r.selos2)||10)-selosMostrados));
+  let falta = "";
+  if(cliente.selos < Number(r.selos1))
+    falta = "Faltam " + (Number(r.selos1)-cliente.selos) + " selos para " + r.pct1 + "% de desconto na compra seguinte.";
+  else if(cliente.selos < Number(r.selos2))
+    falta = "Você já tem " + r.pct1 + "% de desconto na próxima compra! Faltam " +
+      (Number(r.selos2)-cliente.selos) + " selos para " + r.pct2 + "%.";
+  else falta = "Você tem " + r.pct2 + "% de desconto na próxima compra! 🎉";
+  const cupons = cliente.cuponsCliente.map(c=>
+    `<p>🎟️ Cupom <strong>${esc(c.codigo)}</strong> — ${esc(c.desconto_pct)}% off` +
+    (c.expira_em ? ", válido até " + new Date(c.expira_em).toLocaleDateString("pt-BR") : "") + `</p>`).join("");
+  const cupomCompra = cliente.compras + 1 === Number(regra.compra)
+    ? `<p>🎟️ Sua próxima é a ${regra.compra}ª compra: cupom de ${regra.pct}% liberado, válido por ${regra.diasUteis} dias úteis!</p>` : "";
+  document.getElementById("resultadoFidelidade").innerHTML = `
+    <div class="cartaoFidelidade">
+      <strong>${esc(nome)}</strong>
+      <div class="coracoes">${coracoes}</div>
+      <p>${cliente.selos} ${cliente.selos===1?"selo":"selos"} · ${cliente.compras} ${cliente.compras===1?"compra":"compras"} com a gente</p>
+      <p>${falta}</p>${cupons}${cupomCompra}
+    </div>`;
+}
+function mostrarInformacoes(){
+  const textos = {
+    sobre: CONFIG_LOJA.sobre || "Oi, eu sou a Chayanne, da Amor em Crochê 💜\nCada peça é feita à mão, ponto por ponto, aqui em São Luís.\nFeito com a mão e com o coração.",
+    comoFunciona: CONFIG_LOJA.comoFunciona || "1) Você escolhe a peça, a cor e o tamanho aqui no site.\n2) Escolhe o dia para receber no calendário e finaliza no WhatsApp.\n3) Para encomenda, pedimos 50% de entrada para começar a produzir.\n4) Quando ficar pronta, você retira no dia e período combinados (manhã, tarde ou noite).",
+    cuidados: CONFIG_LOJA.cuidados || "Lave à mão, com água fria e sabão neutro.\nNão torça a peça: aperte com uma toalha para tirar o excesso de água.\nSeque na sombra, deitada, para não deformar.\nGuarde dobrada, longe de objetos que possam puxar os fios.",
+    faq: CONFIG_LOJA.faq || "Qual o prazo? Cada peça mostra o prazo dela aqui no site.\nComo pago? Pix, débito, cartão pelo link da InfinitePay ou parcelado à vista sem cartão.\nOnde retiro? Combinamos pelo WhatsApp."
+  };
+  const avaliacoesGerais = AVALIACOES.length ? `<div class="infoBox"><h3>O que as clientes dizem ⭐</h3>` +
+    AVALIACOES.slice(0,6).map(a=>`<div class="avaliacao"><strong>${"⭐".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
+      <p>${esc(a.texto)}</p>${a.foto_url ? `<img src="${esc(a.foto_url)}" alt="Foto da cliente">` : ""}</div>`).join("") + `</div>` : "";
+  document.getElementById("areaInfo").innerHTML = `
+    <div class="infoBox"><h3>Sobre a Amor em Crochê 💜</h3><p class="textoInfo">${esc(textos.sobre)}</p></div>
+    <div class="infoBox"><h3>Como funciona a encomenda</h3><p class="textoInfo">${esc(textos.comoFunciona)}</p></div>
+    <div class="infoBox"><h3>Cuidados com a peça</h3><p class="textoInfo">${esc(textos.cuidados)}</p></div>
+    <div class="infoBox"><h3>Perguntas frequentes</h3><p class="textoInfo">${esc(textos.faq)}</p></div>
+    ${avaliacoesGerais}`;
 }
 
 document.getElementById("secoes").addEventListener("click", e=>{

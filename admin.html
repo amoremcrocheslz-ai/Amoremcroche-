@@ -64,6 +64,12 @@
   .paleta button{margin:0;padding:9px 13px;background:#fff;color:var(--texto);border:2px solid #e6d7f7;font-size:14px;border-radius:999px}
   .paleta button.ligada{background:#efe4fb;border-color:var(--lilas-escuro);color:var(--lilas-escuro);font-weight:700}
   #logoPreview{max-height:140px;max-width:100%;object-fit:contain;border-radius:12px;margin-top:10px}
+  .badge{background:#d63384;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;margin-left:6px}
+  .pedidoNovo{border:2.5px solid var(--lilas-escuro);background:#faf5ff}
+  .seloBtn{background:#efe4fb;color:var(--lilas-escuro);padding:9px 14px}
+  .relatorio{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .relatorio .cartao{margin:0;text-align:center}
+  .relatorio strong{font-size:22px;color:var(--lilas-escuro);display:block}
 </style>
 </head>
 <body>
@@ -76,8 +82,12 @@
     <button data-aba="minhasCategorias" onclick="mostrarAba('minhasCategorias')">Minhas categorias</button>
     <button data-aba="agenda" onclick="mostrarAba('agenda')">Minha agenda</button>
     <button data-aba="logomarca" onclick="mostrarAba('logomarca')">Logomarca</button>
-    <button data-aba="pedidos" onclick="mostrarAba('pedidos')">Pedidos</button>
+    <button data-aba="pedidos" onclick="mostrarAba('pedidos')">Pedidos<span class="badge" id="badgePedidos" hidden>0</span></button>
     <button data-aba="clientes" onclick="mostrarAba('clientes')">Clientes</button>
+    <button data-aba="cupons" onclick="mostrarAba('cupons')">Cupons</button>
+    <button data-aba="avaliacoes" onclick="mostrarAba('avaliacoes')">Avaliações</button>
+    <button data-aba="relatorios" onclick="mostrarAba('relatorios')">Relatórios</button>
+    <button data-aba="configuracoes" onclick="mostrarAba('configuracoes')">Configurações</button>
   </nav>
 
   <section class="cartao" id="logomarca" hidden>
@@ -105,6 +115,8 @@
       </select>
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
+    <label>Quantidade em estoque (pronta entrega) <span class="ajuda">— deixa vazio se for sob encomenda</span>
+      <input id="estoquePeca" inputmode="numeric" placeholder="Ex.: 1"></label>
     <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)
       <input id="foto" type="file" accept="image/*" multiple></label>
 
@@ -349,6 +361,80 @@
     <p id="msgInsp"></p>
     <h3>Inspirações no site</h3>
     <ul id="listaInspiracoes"></ul>
+  </section>
+
+  <section class="cartao" id="cupons" hidden>
+    <h2>Cupons de desconto</h2>
+    <p>Cria um cupom para divulgar no Instagram. Com cupom ativo para <strong>todas as peças</strong>,
+      os preços da loja já aparecem com desconto automaticamente 💜</p>
+    <label>Código do cupom<input id="cupomCodigo" placeholder="Ex.: HOJE30"></label>
+    <div class="linhaTamanhos">
+      <label>Desconto (%)<input id="cupomPct" inputmode="decimal" placeholder="Ex.: 30"></label>
+      <label>Validade (dias úteis)<input id="cupomDias" inputmode="numeric" value="5"></label>
+    </div>
+    <label>Vale para
+      <select id="cupomCategoria"><option value="">Todas as peças</option></select></label>
+    <button onclick="salvarCupom()">Criar cupom</button>
+    <p id="msgCupons"></p>
+    <h3>Cupons criados</h3>
+    <div id="listaCupons"></div>
+  </section>
+
+  <section class="cartao" id="avaliacoes" hidden>
+    <h2>Avaliações das clientes</h2>
+    <p>Coloca aqui o elogio que a cliente mandou: aparece na loja e passa confiança 💜</p>
+    <label>Nome da cliente<input id="avNome" placeholder="Ex.: Maria Silva"></label>
+    <label>Peça (nome igual ao cadastro, ou deixa vazio para avaliação geral)<input id="avPeca" placeholder="Ex.: Vestido Dourado"></label>
+    <label>Estrelas
+      <select id="avEstrelas"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+    <label>O que ela disse<textarea id="avTexto" rows="3"></textarea></label>
+    <label>Foto (se tiver)<input id="avFoto" type="file" accept="image/*"></label>
+    <button onclick="salvarAvaliacao()">Salvar avaliação</button>
+    <p id="msgAvaliacoes"></p>
+    <div id="listaAvaliacoes"></div>
+  </section>
+
+  <section class="cartao" id="relatorios" hidden>
+    <h2>Relatório de vendas</h2>
+    <div class="relatorio" id="relatorioVendas"></div>
+    <p class="ajuda">Conta os pedidos que entraram pelo site. Pedido cancelado não entra no total.</p>
+  </section>
+
+  <section class="cartao" id="configuracoes" hidden>
+    <h2>Configurações</h2>
+    <h3>Pagamento</h3>
+    <label>Minha chave Pix<input id="cfgPix" placeholder="Ex.: seu e-mail, celular ou chave aleatória"></label>
+    <label>Nome de quem recebe o Pix<input id="cfgPixNome" placeholder="Ex.: Chayanne Nayelle"></label>
+    <label>Entradas do parcelado à vista sem cartão (R$, separadas por vírgula)
+      <input id="cfgEntradas" value="100, 120"></label>
+    <p class="ajuda">No parcelado à vista, a cliente escolhe a entrada, o site calcula o restante
+      e as parcelas, e ela combina os pagamentos com você no WhatsApp. Cartão continua pelo link da InfinitePay.</p>
+    <h3>Cartão fidelidade 💜</h3>
+    <label class="marcador"><input type="checkbox" id="cfgFidAtivo" checked><span>Fidelidade ligada</span></label>
+    <div class="linhaTamanhos">
+      <label>Selos para o 1º desconto<input id="cfgFidSelos1" inputmode="numeric" value="5"></label>
+      <label>Desconto na compra seguinte (%)<input id="cfgFidPct1" inputmode="decimal" value="20"></label>
+      <label>Selos para o 2º desconto<input id="cfgFidSelos2" inputmode="numeric" value="10"></label>
+      <label>Desconto na compra seguinte (%)<input id="cfgFidPct2" inputmode="decimal" value="30"></label>
+    </div>
+    <p class="ajuda">Você marca o selo na aba Clientes quando a compra concluir. O desconto entra sozinho
+      na compra seguinte da cliente. Começamos com 20% e 30% para você não sair perdendo — muda aqui se quiser.</p>
+    <h3>Cupom por número de compras</h3>
+    <div class="linhaTamanhos">
+      <label>Na compra número<input id="cfgCupomCompra" inputmode="numeric" value="3"></label>
+      <label>Cupom de (%)<input id="cfgCupomPct" inputmode="decimal" value="10"></label>
+      <label>Válido por (dias úteis)<input id="cfgCupomDias" inputmode="numeric" value="5"></label>
+    </div>
+    <h3>Textos da loja</h3>
+    <label>Sobre a Amor em Crochê<textarea id="cfgSobre" rows="4"></textarea></label>
+    <label>Como funciona a encomenda<textarea id="cfgComoFunciona" rows="4"></textarea></label>
+    <label>Cuidados com a peça<textarea id="cfgCuidados" rows="4"></textarea></label>
+    <label>Perguntas frequentes<textarea id="cfgFaq" rows="5"></textarea></label>
+    <h3>Senha do painel (opcional)</h3>
+    <label>PIN do painel (deixa vazio para continuar sem senha)<input id="cfgPin" inputmode="numeric" placeholder="Ex.: 4 números"></label>
+    <p class="ajuda">É uma proteção leve: pede o PIN ao abrir o painel neste aparelho. Não é senha de banco.</p>
+    <button onclick="salvarConfiguracoes()">Salvar configurações</button>
+    <p id="msgConfig"></p>
   </section>
 </main>
 <script src="config.js atualizado.js"></script>
@@ -632,7 +718,7 @@ async function salvar(){
   const tamanhos = {};
   let opcoes = [];
   let medida = "";
-  const detalhes = { categoria, tipoCategoria: tipoDaCategoria(categoria) };
+  const detalhes = { categoria, tipoCategoria: tipoDaCategoria(categoria), estoque: numero($("estoquePeca").value) };
   const painel = painelDaCategoria(categoria);
 
   if(painel === "painel-roupa"){
@@ -778,7 +864,7 @@ function editar(id){
   $("nome").value = p.nome;
   $("secao").value = p.secao;
   desenharCategorias(p.categoria || d.categoria || "");
-  $("descricao").value = p.descricao || "";
+  $("descricao").value = p.descricao || ""; preencher("estoquePeca", d.estoque);
   preencherCores(d.cores);
   mostrarCategoria();
   const painel = painelDaCategoria($("categoria").value);
@@ -864,10 +950,15 @@ async function apagar(id){
   listar();
 }
 
+let PEDIDOS_TODOS = [];
 async function listarPedidos(){
   const { data } = await sb.from("pedidos").select("*").order("criado_em",{ascending:false});
-  $("listaPedidos").innerHTML = (data||[]).length ? data.map(p => `
-    <div class="cartao"><strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
+  PEDIDOS_TODOS = data || [];
+  const novos = PEDIDOS_TODOS.filter(p=>p.status==="em-producao").length;
+  const badge = $("badgePedidos");
+  if(badge){ badge.textContent = novos; badge.hidden = !novos; }
+  $("listaPedidos").innerHTML = (data||[]).length ? data.map((p,idx) => `
+    <div class="cartao${idx===0 && p.status==="em-producao" ? " pedidoNovo" : ""}">${idx===0 && p.status==="em-producao" ? "🆕 <strong>Pedido novo!</strong><br>" : ""}<strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
     ${esc(p.cliente_nome||"")} ${esc(p.cliente_whatsapp||"")}<br>Status: ${esc(p.status)}
     <div class="status">
       <button onclick="status('${p.id}','em-producao')">Em produção</button>
@@ -878,7 +969,7 @@ async function listarPedidos(){
 }
 async function status(id, s){
   await sb.from("pedidos").update({status:s}).eq("id", id);
-  listarPedidos();
+  listarPedidos(); listarClientes();
 }
 
 /* ===== Clientes: quantas compras cada pessoa já fez ===== */
@@ -903,21 +994,47 @@ function agruparClientes(pedidos){
   });
   return [...mapa.values()].sort((a,b)=>b.compras-a.compras || a.nome.localeCompare(b.nome));
 }
+let SELOS = {};
 async function listarClientes(){
   const { data } = await sb.from("pedidos").select("*").order("criado_em",{ascending:false});
   PEDIDOS_CLIENTES = data||[];
+  try{
+    const { data: fid } = await sb.from("fidelidade").select("*");
+    SELOS = {};
+    (fid||[]).forEach(f=>{ SELOS[f.nome_normalizado] = f; });
+  }catch(e){ SELOS = {}; }
+  desenharClientes();
+}
+async function marcarSelo(chave, nome, delta){ nome = String(nome||"").trim();
+  const atual = (SELOS[chave] && SELOS[chave].selos) || 0;
+  const novo = Math.max(0, atual + delta);
+  const { error } = await sb.from("fidelidade").upsert(
+    {nome_normalizado:chave, nome, selos:novo, atualizado_em:new Date().toISOString()},
+    {onConflict:"nome_normalizado"});
+  if(error){ alert("Não guardou o selo: roda o texto novo no SQL Editor do Supabase 💜"); return; }
+  SELOS[chave] = {nome_normalizado:chave, nome, selos:novo};
   desenharClientes();
 }
 function desenharClientes(){
   const busca = chaveNome(($("buscaCliente")||{}).value||"");
   const clientes = agruparClientes(PEDIDOS_CLIENTES)
     .filter(c=>!busca || chaveNome(c.nome).includes(busca));
-  $("listaClientes").innerHTML = clientes.length ? clientes.map(c=>`
+  $("listaClientes").innerHTML = clientes.length ? clientes.map(c=>{
+    const chave = chaveNome(c.nome);
+    const selos = (SELOS[chave] && SELOS[chave].selos) || 0;
+    const coracoes = "💜".repeat(Math.min(selos,10)) + "🤍".repeat(Math.max(0,10-Math.min(selos,10)));
+    return `
     <div class="cartao"><strong>${esc(c.nome)}</strong><br>
     🛍️ ${c.compras} ${c.compras===1?"compra":"compras"} com você
     ${c.total ? `· total R$ ${c.total.toFixed(2).replace(".",",")}` : ""}
     ${c.ultimaData ? `<br>Última compra: ${esc(c.ultimaPeca)} em ${c.ultimaData.toLocaleDateString("pt-BR")}` : ""}
-    </div>`).join("")
+    <br>Cartão fidelidade: ${coracoes} ${selos} ${selos===1?"selo":"selos"}
+    <div class="status">
+      <button class="seloBtn" onclick="marcarSelo('${esc(chave)}','${esc(c.nome).replace(/'/g,"")} ',1)">+ selo 💜</button>
+      <button class="seloBtn" onclick="marcarSelo('${esc(chave)}','${esc(c.nome).replace(/'/g,"")} ',-1)">− selo</button>
+    </div>
+    <p class="ajuda">Marca o selo quando a compra dela concluir.</p>
+    </div>`;}).join("")
     : "<p>Nenhuma cliente ainda 💜 Quando alguém finalizar uma encomenda no site com nome e sobrenome, ela aparece aqui com a quantidade de compras.</p>";
 }
 
@@ -987,12 +1104,17 @@ async function salvarAgenda(){
 
 
 /* ===== Abas do painel: uma seção de cada vez, sem rolar a tela ===== */
-const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","pedidos","clientes"];
+const ABAS_PAINEL = ["cadastro","inspiracoes","minhasPecas","minhasCategorias","agenda","logomarca","pedidos","clientes","cupons","avaliacoes","relatorios","configuracoes"];
 function mostrarAba(aba){
   ABAS_PAINEL.forEach(id=>{ const s = $(id); if(s) s.hidden = id!==aba; });
   document.querySelectorAll("#abasPainel button").forEach(b=>
     b.classList.toggle("ativo", b.dataset.aba===aba));
   if(aba==="clientes") listarClientes();
+  if(aba==="cupons"){ desenharCategoriasCupom(); listarCupons(); }
+  if(aba==="avaliacoes") listarAvaliacoes();
+  if(aba==="relatorios") desenharRelatorio();
+  if(aba==="configuracoes") carregarConfiguracoes();
+  if(aba==="pedidos") listarPedidos();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1198,7 +1320,179 @@ async function apagarInspiracao(id){
   listarInspiracoes();
 }
 
+/* ===== Configurações, cupons, avaliações, relatório e PIN ===== */
+const TEXTOS_PADRAO = {
+  sobre: "Oi, eu sou a Chayanne, da Amor em Crochê 💜\nCada peça é feita à mão, ponto por ponto, aqui em São Luís.\nFeito com a mão e com o coração.",
+  comoFunciona: "1) Você escolhe a peça, a cor e o tamanho aqui no site.\n2) Escolhe o dia para receber no calendário e finaliza no WhatsApp.\n3) Para encomenda, pedimos 50% de entrada para começar a produzir.\n4) Quando ficar pronta, você retira no dia e período combinados (manhã, tarde ou noite).",
+  cuidados: "Lave à mão, com água fria e sabão neutro.\nNão torça a peça: aperte com uma toalha para tirar o excesso de água.\nSeque na sombra, deitada, para não deformar.\nGuarde dobrada, longe de objetos que possam puxar os fios.",
+  faq: "Qual o prazo? Cada peça mostra o prazo dela aqui no site, e o calendário já libera só os dias possíveis.\nPrecisa pagar entrada? Na encomenda, 50% para começar e o restante na retirada. Também temos o parcelado à vista sem cartão.\nComo pago? Pix direto no site, cartão pelo link da InfinitePay, débito ou parcelado à vista sem cartão.\nOnde retiro? Combinamos pelo WhatsApp; à noite, só combinando antes.\nPosso trocar a cor? Pode! Toca nas cores da peça para ver como fica."
+};
+let CONFIG = {};
+async function carregarConfiguracoes(){
+  try{
+    const { data } = await sb.from("configuracoes").select("*");
+    CONFIG = {};
+    (data||[]).forEach(c=>{ CONFIG[c.chave] = c.valor; });
+  }catch(e){ CONFIG = {}; }
+  const fid = JSON.parse(CONFIG.fidelidade || "{}");
+  const regraCupom = JSON.parse(CONFIG.cupomRegra || "{}");
+  $("cfgPix").value = CONFIG.pix || "";
+  $("cfgPixNome").value = CONFIG.pixNome || "";
+  $("cfgEntradas").value = CONFIG.entradasParcelado || "100, 120";
+  $("cfgFidAtivo").checked = fid.ativo !== false;
+  $("cfgFidSelos1").value = fid.selos1 ?? 5; $("cfgFidPct1").value = fid.pct1 ?? 20;
+  $("cfgFidSelos2").value = fid.selos2 ?? 10; $("cfgFidPct2").value = fid.pct2 ?? 30;
+  $("cfgCupomCompra").value = regraCupom.compra ?? 3;
+  $("cfgCupomPct").value = regraCupom.pct ?? 10;
+  $("cfgCupomDias").value = regraCupom.diasUteis ?? 5;
+  $("cfgSobre").value = CONFIG.sobre || TEXTOS_PADRAO.sobre;
+  $("cfgComoFunciona").value = CONFIG.comoFunciona || TEXTOS_PADRAO.comoFunciona;
+  $("cfgCuidados").value = CONFIG.cuidados || TEXTOS_PADRAO.cuidados;
+  $("cfgFaq").value = CONFIG.faq || TEXTOS_PADRAO.faq;
+  $("cfgPin").value = CONFIG.pinPainel || "";
+}
+async function salvarConfiguracoes(){
+  const pares = [
+    ["pix", $("cfgPix").value.trim()], ["pixNome", $("cfgPixNome").value.trim()],
+    ["entradasParcelado", $("cfgEntradas").value.trim() || "100, 120"],
+    ["fidelidade", JSON.stringify({ativo:$("cfgFidAtivo").checked,
+      selos1:Number($("cfgFidSelos1").value)||5, pct1:numero($("cfgFidPct1").value)||20,
+      selos2:Number($("cfgFidSelos2").value)||10, pct2:numero($("cfgFidPct2").value)||30})],
+    ["cupomRegra", JSON.stringify({compra:Number($("cfgCupomCompra").value)||3,
+      pct:numero($("cfgCupomPct").value)||10, diasUteis:Number($("cfgCupomDias").value)||5})],
+    ["sobre", $("cfgSobre").value], ["comoFunciona", $("cfgComoFunciona").value],
+    ["cuidados", $("cfgCuidados").value], ["faq", $("cfgFaq").value],
+    ["pinPainel", $("cfgPin").value.trim()]
+  ];
+  for(const [chave, valor] of pares){
+    const { error } = await sb.from("configuracoes").upsert({chave, valor}, {onConflict:"chave"});
+    if(error){ $("msgConfig").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
+    CONFIG[chave] = valor;
+  }
+  $("msgConfig").textContent = "Configurações salvas 💜";
+}
+async function verificarPin(){
+  try{
+    const { data } = await sb.from("configuracoes").select("*").eq("chave","pinPainel").maybeSingle();
+    const pin = data && data.valor ? String(data.valor).trim() : "";
+    if(pin && sessionStorage.getItem("pinPainelOk") !== pin){
+      const digitado = prompt("PIN do painel 💜");
+      if(String(digitado||"").trim() !== pin){
+        document.body.innerHTML = "<main><h1>Painel da Amor em Crochê 💜</h1><p>PIN não confere. Recarrega a página para tentar de novo.</p></main>";
+        return false;
+      }
+      sessionStorage.setItem("pinPainelOk", pin);
+    }
+  }catch(e){}
+  return true;
+}
+function somarDiasUteis(dias){
+  const d = new Date(); let faltam = Number(dias)||0;
+  while(faltam > 0){ d.setDate(d.getDate()+1); if(d.getDay()!==0 && d.getDay()!==6) faltam--; }
+  return d;
+}
+function desenharCategoriasCupom(){
+  const atual = $("cupomCategoria").value;
+  $("cupomCategoria").innerHTML = `<option value="">Todas as peças</option>` +
+    CATEGORIAS.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("");
+  $("cupomCategoria").value = atual;
+}
+async function salvarCupom(){
+  const codigo = $("cupomCodigo").value.trim().toUpperCase().replace(/\s+/g,"");
+  const pct = numero($("cupomPct").value);
+  const dias = Number($("cupomDias").value) || 5;
+  if(!codigo || !pct){ $("msgCupons").textContent = "Coloca o código e o desconto 💜"; return; }
+  const { error } = await sb.from("cupons").upsert({
+    codigo, desconto_pct:pct, validade_dias_uteis:dias,
+    categoria: $("cupomCategoria").value || null, ativo:true,
+    expira_em: somarDiasUteis(dias).toISOString()
+  }, {onConflict:"codigo"});
+  if(error){ $("msgCupons").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
+  $("msgCupons").textContent = "Cupom " + codigo + " de " + pct + "% criado 💜 Copia e cola no Instagram!";
+  listarCupons();
+}
+async function listarCupons(){
+  const { data, error } = await sb.from("cupons").select("*").order("criado_em",{ascending:false});
+  if(error){ $("listaCupons").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar cupons 💜</p>"; return; }
+  $("listaCupons").innerHTML = (data||[]).length ? data.map(c=>`
+    <div class="categoriaLinha"><strong>${esc(c.codigo)} — ${esc(c.desconto_pct)}%</strong>
+    <span class="ajuda">${c.categoria ? esc(c.categoria) : "todas as peças"} ·
+      ${c.ativo ? "ativo" : "desligado"}${c.expira_em ? " · até " + new Date(c.expira_em).toLocaleDateString("pt-BR") : ""}</span>
+    <button onclick="alternarCupom('${c.id}',${!c.ativo})">${c.ativo ? "Desligar" : "Ligar"}</button>
+    <button class="apagarCat" onclick="apagarCupom('${c.id}')">Apagar</button></div>`).join("")
+    : "<p>Nenhum cupom ainda 💜</p>";
+}
+async function alternarCupom(id, ativo){
+  await sb.from("cupons").update({ativo}).eq("id", id); listarCupons();
+}
+async function apagarCupom(id){
+  if(!confirm("Apagar este cupom?")) return;
+  await sb.from("cupons").delete().eq("id", id); listarCupons();
+}
+async function salvarAvaliacao(){
+  const nome = $("avNome").value.trim(), texto = $("avTexto").value.trim();
+  if(!nome || !texto){ $("msgAvaliacoes").textContent = "Coloca o nome e o que a cliente disse 💜"; return; }
+  let foto_url = "";
+  const arquivo = $("avFoto").files[0];
+  if(arquivo){
+    const caminho = "avaliacao-" + Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+    const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+    if(error){ $("msgAvaliacoes").textContent = "A foto não subiu. Tenta de novo 💜"; return; }
+    foto_url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+  }
+  const { error } = await sb.from("avaliacoes").insert({
+    nome, peca_nome: $("avPeca").value.trim() || null,
+    estrelas: Number($("avEstrelas").value)||5, texto, foto_url, ativa:true
+  });
+  if(error){ $("msgAvaliacoes").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase 💜"; return; }
+  $("msgAvaliacoes").textContent = "Avaliação salva 💜";
+  $("avNome").value = ""; $("avPeca").value = ""; $("avTexto").value = ""; $("avFoto").value = "";
+  listarAvaliacoes();
+}
+async function listarAvaliacoes(){
+  const { data, error } = await sb.from("avaliacoes").select("*").order("criada_em",{ascending:false});
+  if(error){ $("listaAvaliacoes").innerHTML = "<p>Roda o texto novo no SQL Editor do Supabase para guardar avaliações 💜</p>"; return; }
+  $("listaAvaliacoes").innerHTML = (data||[]).map(a=>`
+    <div class="categoriaLinha"><strong>${"⭐".repeat(a.estrelas||5)} ${esc(a.nome)}</strong>
+    <span class="ajuda">${esc(a.peca_nome||"loja")} — ${esc(a.texto)}</span>
+    <button class="apagarCat" onclick="apagarAvaliacao('${a.id}')">Apagar</button></div>`).join("")
+    || "<p>Nenhuma avaliação ainda 💜</p>";
+}
+async function apagarAvaliacao(id){
+  if(!confirm("Apagar esta avaliação?")) return;
+  await sb.from("avaliacoes").delete().eq("id", id); listarAvaliacoes();
+}
+async function desenharRelatorio(){
+  if(!PEDIDOS_TODOS.length) await listarPedidos();
+  const pedidos = PEDIDOS_TODOS.filter(p=>p.status!=="cancelado");
+  const agora = new Date();
+  const doMes = pedidos.filter(p=>{
+    const d = p.criado_em ? new Date(p.criado_em) : null;
+    return d && d.getMonth()===agora.getMonth() && d.getFullYear()===agora.getFullYear();
+  });
+  const totalMes = doMes.reduce((s,p)=>s+(Number(p.valor)||0),0);
+  const totalGeral = pedidos.reduce((s,p)=>s+(Number(p.valor)||0),0);
+  const ticket = pedidos.length ? totalGeral/pedidos.length : 0;
+  const porStatus = {};
+  PEDIDOS_TODOS.forEach(p=>{ porStatus[p.status] = (porStatus[p.status]||0)+1; });
+  const porPeca = {};
+  pedidos.forEach(p=>{ porPeca[p.peca_nome] = (porPeca[p.peca_nome]||0)+1; });
+  const maisVendida = Object.entries(porPeca).sort((a,b)=>b[1]-a[1])[0];
+  const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  $("relatorioVendas").innerHTML = `
+    <div class="cartao"><strong>${brl(totalMes)}</strong>vendas deste mês (${doMes.length} pedidos)</div>
+    <div class="cartao"><strong>${brl(totalGeral)}</strong>total no site (${pedidos.length} pedidos)</div>
+    <div class="cartao"><strong>${brl(ticket)}</strong>ticket médio por pedido</div>
+    <div class="cartao"><strong>${maisVendida ? esc(maisVendida[0]) : "—"}</strong>peça que mais sai${maisVendida ? " ("+maisVendida[1]+"x)" : ""}</div>
+    <div class="cartao"><strong>${porStatus["em-producao"]||0}</strong>em produção</div>
+    <div class="cartao"><strong>${porStatus["pronto"]||0}</strong>prontos para retirada</div>
+    <div class="cartao"><strong>${porStatus["retirado"]||0}</strong>já retirados</div>
+    <div class="cartao"><strong>${agruparClientes(PEDIDOS_TODOS).length}</strong>clientes no site</div>`;
+}
+
+verificarPin();
 desenharCategorias();
+carregarConfiguracoes();
 desenharCoresRapidas();
 desenharPaletaInsp();
 listar(); listarPedidos(); listarClientes(); carregarAgenda(); carregarCategorias(); carregarLogo(); listarInspiracoes();
