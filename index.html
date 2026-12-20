@@ -107,7 +107,15 @@ function pedir(i){
   const hora = document.getElementById("hora-"+i).value;
   const data = new Date(document.getElementById("data-"+i).value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
-  const texto = `Oi! Quero pedir: ${p.nome}, tamanho ${tam} (${brl(p.tamanhos[tam])}). Quero receber ${data} às ${hora}. Pode me passar o Pix ou o link do cartão?`;
+  const foto = p.foto ? (p.foto.startsWith("http") ? p.foto : location.origin + "/" + p.foto) : "";
+  const texto = `Oi, Amor em Crochê! 💜 Quero pedir esta peça:\n\n` +
+    `🧶 Peça: ${p.nome}\n` +
+    (p.descricao ? `✨ Detalhes: ${p.descricao}\n` : "") +
+    `📏 Tamanho: ${tam}\n` +
+    `💰 Valor: ${brl(p.tamanhos[tam])}\n` +
+    `📅 Quero receber: ${data} às ${hora}\n` +
+    (foto ? `📷 Foto da peça: ${foto}\n` : "") +
+    `\nPode me passar o Pix ou o link do cartão para pagar?`;
   location.href = `https://wa.me/${window.LOJA.whatsapp}?text=${encodeURIComponent(texto)}`;
 }
 

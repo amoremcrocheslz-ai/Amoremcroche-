@@ -74,9 +74,12 @@ async function salvar(){
   [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([t,id])=>{
     const v = preco(id); if(v) tamanhos[t] = v;
   });
-  const { error } = await sb.from("pecas").insert({
-    nome, secao: $("secao").value, descricao: $("descricao").value, foto_url, tamanhos
-  });
+  const dados = { nome, secao: $("secao").value, descricao: $("descricao").value, tamanhos };
+  if(foto_url) dados.foto_url = foto_url;
+  const { error } = editandoId
+    ? await sb.from("pecas").update(dados).eq("id", editandoId)
+    : await sb.from("pecas").insert(dados);
+  editandoId = null;
   if(error){ $("msg").textContent = "Não salvou: " + error.message + " 💜"; return; }
   $("msg").textContent = "Peça salva no site 💜";
   $("nome").value = ""; $("descricao").value = ""; $("foto").value = "";
@@ -85,8 +88,20 @@ async function salvar(){
 
 async function listar(){
   const { data } = await sb.from("pecas").select("*").order("criada_em",{ascending:false});
-  $("lista").innerHTML = (data||[]).map(p =>
-    `<li>${p.nome} — ${p.secao} <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
+  window._pecas = data || [];
+  $("lista").innerHTML = window._pecas.map(p =>
+    `<li>${p.nome} — ${p.secao} <button onclick="editar('${p.id}')">Editar</button> <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
+}
+let editandoId = null;
+function editar(id){
+  const p = (window._pecas||[]).find(x=>x.id===id); if(!p) return;
+  editandoId = id;
+  $("nome").value = p.nome; $("secao").value = p.secao; $("descricao").value = p.descricao||"";
+  [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([tam,campo])=>{
+    $(campo).value = p.tamanhos && p.tamanhos[tam] ? String(p.tamanhos[tam]).replace(".",",") : "";
+  });
+  $("msg").textContent = "Editando: " + p.nome + " — muda o que quiser e toca em Salvar peça no site 💜";
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 async function apagar(id){
   await sb.from("pecas").delete().eq("id", id); listar();
