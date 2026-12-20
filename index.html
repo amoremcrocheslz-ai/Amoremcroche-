@@ -43,6 +43,7 @@
   select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px;background:#fff}
   label{font-weight:600}
   .prazo{color:var(--lilas-escuro);font-weight:700}
+  .ajudaNome{font-size:13px;color:#7b4fa6;margin:-6px 0 10px}
   .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
   footer{text-align:center;padding:24px;color:var(--lilas-escuro)}
   .vazio{text-align:center;padding:40px 16px;color:var(--lilas-escuro)}
@@ -58,6 +59,26 @@
   .simulacao{position:absolute;bottom:10px;left:10px;z-index:2;background:rgba(123,79,166,.88);color:#fff;
     font-size:12.5px;font-weight:700;border-radius:999px;padding:6px 11px;pointer-events:none;max-width:85%}
   .bolinhas,.arrasta{z-index:3}
+  /* Calendário da cliente: branquinho com lilás, igual ao da agenda */
+  .calendario{background:#fff;border:2px solid #e6d7f7;border-radius:16px;padding:14px;margin:6px 0 12px}
+  .calTopo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .calTopo strong{color:var(--lilas-escuro);font-size:18px;text-transform:capitalize;text-align:center}
+  .calTopo button{margin:0;padding:10px 16px;background:#efe4fb;color:var(--lilas-escuro);font-size:18px;
+    border:0;border-radius:12px;font-weight:700;cursor:pointer}
+  .calTopo button:disabled{opacity:.35;cursor:default}
+  .calSemana,.calDias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+  .calSemana span{text-align:center;font-size:13px;font-weight:700;color:var(--lilas-escuro)}
+  .calDias button{margin:0;padding:0;height:44px;border-radius:12px;background:#fff;color:var(--texto);
+    border:1.5px solid #e6d7f7;font-size:16px;font-weight:600;cursor:pointer}
+  .calDias button.hoje{border-color:var(--lilas-escuro);border-width:2.5px}
+  .calDias button.fechado{background:var(--lilas-escuro);color:#fff;border-color:var(--lilas-escuro);cursor:not-allowed}
+  .calDias button.antesPrazo{opacity:.35;cursor:not-allowed}
+  .calDias button.escolhido{background:var(--lilas);color:#fff;border-color:var(--lilas-escuro);
+    outline:3px solid #e6d7f7;font-weight:800}
+  .calDias .vazioDia{height:44px}
+  .legenda{font-size:14px;margin-top:12px;line-height:1.9}
+  .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
+  .diaEscolhidoTexto{color:var(--lilas-escuro);font-weight:700;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -327,16 +348,39 @@ function mostrarInspiracoes(){
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         <p>É uma <strong>inspiração</strong>: a gente faz a sua do seu jeitinho, sob encomenda ✨</p>
         <div id="coresCaixa-${i}">${coresHtml(p,i)}</div>
-        <label>Seu nome<input type="text" id="nomeCliente-${i}" placeholder="Escreve seu nome"></label>
+        <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
+        <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
         <a class="pedir" href="#" onclick="pedirOrcamento(${i});return false;">Pedir orçamento no WhatsApp</a>
       </div>
     </article>`).join("");
   window._pecasVisiveis = lista;
 }
+
+function nomeCompletoValido(i, acao){
+  const campo = document.getElementById("nomeCliente-"+i);
+  const nome = campo.value.trim().replace(/\s+/g," ");
+  if(nome.split(" ").filter(Boolean).length < 2){
+    alert("Coloca seu nome e sobrenome para " + acao + " 💜");
+    campo.focus(); return "";
+  }
+  return nome;
+}
+function registrarPedido(pedido){
+  // Não trava o WhatsApp se o registro falhar
+  try{
+    fetch(window.LOJA.supabaseUrl + "/rest/v1/pedidos", {
+      method:"POST",
+      headers:{ apikey: window.LOJA.supabaseAnonKey,
+        Authorization: "Bearer " + window.LOJA.supabaseAnonKey,
+        "Content-Type":"application/json", Prefer:"return=minimal" },
+      body: JSON.stringify(pedido), keepalive:true
+    }).catch(()=>{});
+  }catch(e){}
+}
 function pedirOrcamento(i){
   const p = window._pecasVisiveis[i];
-  const nomeCliente = document.getElementById("nomeCliente-"+i).value.trim();
-  if(!nomeCliente){ alert("Coloca seu nome para pedir o orçamento 💜"); document.getElementById("nomeCliente-"+i).focus(); return; }
+  const nomeCliente = nomeCompletoValido(i, "pedir o orçamento");
+  if(!nomeCliente) return;
   const cor = corEscolhida(p, i);
   const primeiraFoto = (cor && cor.foto) || fotosDaPeca(p)[0] || "";
   const foto = primeiraFoto
@@ -395,9 +439,9 @@ function mostrar(){
         ${faixas.length ? `<label>Quantidade<select id="faixa-${i}" onchange="trocarEscolha(${i})">${faixasHtml}</select></label>
         <p class="preco" id="total-${i}"></p>` : ""}
         <p class="prazo" id="prazo-${i}">${primeira.prazo ? "⏳ " + textoPrazo(primeira.prazo) : ""}</p>
-        <label>Quando você deseja receber a peça?
-          <input type="date" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}" onchange="trocarData(${i})">
-        </label>
+        <label>Quando você deseja receber a peça?</label>
+        <div class="calendario" id="calendario-${i}"></div>
+        <input type="hidden" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}">
         <label>Retirada: manhã, tarde ou noite?
           <select id="hora-${i}">
             <option value="manhã">Manhã</option>
@@ -406,13 +450,14 @@ function mostrar(){
           </select>
         </label>
         <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>
-        <label>Seu nome<input type="text" id="nomeCliente-${i}" placeholder="Escreve seu nome"></label>
+        <label>Nome e sobrenome<input type="text" id="nomeCliente-${i}" placeholder="Ex.: Maria Silva" autocomplete="name"></label>
+        <p class="ajudaNome">É para controlarmos suas compras e capricharmos nos mimos da sua sacolinha 💜</p>
         <a class="pedir" href="#" onclick="pedir(${i});return false;">Finalizar encomenda no WhatsApp</a>
       </div>
     </article>`;
   }).join("");
   window._pecasVisiveis = pecas;
-  pecas.forEach((p,i)=>atualizarTotal(i));
+  pecas.forEach((p,i)=>{ atualizarTotal(i); iniciarCalendario(i); });
 }
 
 function abrirPeca(i, evento){
@@ -450,6 +495,101 @@ function atualizarTotal(i){
     ? brl(e.precoCada) + " cada × " + e.qtdMin + " = " + brl(e.preco)
     : "Total: " + brl(e.preco);
 }
+/* ===== Calendário lilás da cliente (igual ao da agenda) ===== */
+function estadoCalendario(i){
+  window._calendarios = window._calendarios || {};
+  if(!window._calendarios[i]){
+    const campo = document.getElementById("data-"+i);
+    const selecionada = campo ? campo.value : primeiraDataLivre(escolhaAtual(i).prazo);
+    const base = new Date(selecionada + "T12:00:00");
+    window._calendarios[i] = {
+      selecionada,
+      mes: new Date(base.getFullYear(), base.getMonth(), 1),
+      prazo: escolhaAtual(i).prazo
+    };
+  }
+  return window._calendarios[i];
+}
+function iniciarCalendario(i){
+  window._calendarios = window._calendarios || {};
+  delete window._calendarios[i];
+  desenharCalendario(i);
+}
+function desenharCalendario(i){
+  const caixa = document.getElementById("calendario-"+i);
+  if(!caixa) return;
+  const estado = estadoCalendario(i);
+  const minimo = dataMinima(estado.prazo);
+  const hoje = isoLocal(new Date());
+  const ano = estado.mes.getFullYear(), mes = estado.mes.getMonth();
+  const primeiroDia = new Date(ano, mes, 1).getDay();
+  const diasNoMes = new Date(ano, mes+1, 0).getDate();
+  const titulo = estado.mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  const mesAtual = new Date(); mesAtual.setDate(1);
+  const podeVoltar = estado.mes > new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1);
+  let dias = "";
+  for(let v=0; v<primeiroDia; v++) dias += `<span class="vazioDia"></span>`;
+  for(let dia=1; dia<=diasNoMes; dia++){
+    const iso = isoLocal(new Date(ano, mes, dia));
+    const fechado = DIAS_FECHADOS.has(iso);
+    const antesPrazo = iso < minimo;
+    const escolhido = iso === estado.selecionada;
+    const classes = [fechado?"fechado":"", antesPrazo&&!fechado?"antesPrazo":"",
+      escolhido?"escolhido":"", iso===hoje?"hoje":""].filter(Boolean).join(" ");
+    const rotulo = fechado ? "agenda fechada" : antesPrazo ? "ainda dentro do prazo" : "pode escolher";
+    dias += `<button type="button" class="${classes}" ${fechado||antesPrazo?"disabled":""}
+      onclick="selecionarDia(${i},'${iso}')" aria-label="${dia} — ${rotulo}">${dia}</button>`;
+  }
+  const textoEscolhido = new Date(estado.selecionada + "T12:00:00")
+    .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+  caixa.innerHTML = `
+    <div class="calTopo">
+      <button type="button" onclick="mudarMesCliente(${i},-1)" ${podeVoltar?"":"disabled"} aria-label="Mês anterior">‹</button>
+      <strong>${titulo}</strong>
+      <button type="button" onclick="mudarMesCliente(${i},1)" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="calSemana">
+      <span>dom</span><span>seg</span><span>ter</span><span>qua</span>
+      <span>qui</span><span>sex</span><span>sáb</span>
+    </div>
+    <div class="calDias">${dias}</div>
+    <p class="legenda">
+      <span class="amostra" style="background:#7b4fa6"></span>roxo = agenda fechada<br>
+      <span class="amostra" style="background:#fff;border:1.5px solid #e6d7f7"></span>branquinho = pode escolher<br>
+      <span class="amostra" style="background:#fff;border:1.5px solid #e6d7f7;opacity:.35"></span>apagadinho = ainda dentro do prazo da peça<br>
+      <span class="amostra" style="background:#b388d9"></span>lilás = dia que você escolheu
+    </p>
+    <p class="diaEscolhidoTexto">📅 Você escolheu: ${textoEscolhido}</p>`;
+  const campo = document.getElementById("data-"+i);
+  if(campo){ campo.value = estado.selecionada; campo.min = minimo; }
+  let toqueX = null;
+  caixa.ontouchstart = e=>{ toqueX = e.touches[0].clientX; };
+  caixa.ontouchend = e=>{
+    if(toqueX===null) return;
+    const dx = e.changedTouches[0].clientX - toqueX;
+    toqueX = null;
+    if(Math.abs(dx) > 50) mudarMesCliente(i, dx < 0 ? 1 : -1);
+  };
+}
+function mudarMesCliente(i, delta){
+  const estado = estadoCalendario(i);
+  const novo = new Date(estado.mes.getFullYear(), estado.mes.getMonth()+delta, 1);
+  const hoje = new Date();
+  const limiteVolta = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  const limiteFrente = new Date(hoje.getFullYear(), hoje.getMonth()+12, 1);
+  if(novo < limiteVolta || novo > limiteFrente) return;
+  estado.mes = novo;
+  desenharCalendario(i);
+}
+function selecionarDia(i, iso){
+  const estado = estadoCalendario(i);
+  if(DIAS_FECHADOS.has(iso) || iso < dataMinima(estado.prazo)){
+    alert("Esse dia não pode 💜 Escolhe um dia branquinho, com a agenda aberta.");
+    return;
+  }
+  estado.selecionada = iso;
+  desenharCalendario(i);
+}
 function trocarEscolha(i){
   const p = window._pecasVisiveis[i];
   const faixas = faixasChaveiro(p);
@@ -466,7 +606,12 @@ function trocarEscolha(i){
   const campoData = document.getElementById("data-"+i);
   campoData.min = dataMinima(escolha.prazo);
   campoData.value = primeiraDataLivre(escolha.prazo);
-  trocarData(i);
+  const estado = estadoCalendario(i);
+  estado.prazo = escolha.prazo;
+  estado.selecionada = campoData.value;
+  const base = new Date(estado.selecionada + "T12:00:00");
+  estado.mes = new Date(base.getFullYear(), base.getMonth(), 1);
+  desenharCalendario(i);
 }
 function trocarData(i){
   const campo = document.getElementById("data-"+i);
@@ -474,6 +619,9 @@ function trocarData(i){
     if(campo.value && DIAS_FECHADOS.has(campo.value))
       alert("Nesse dia a agenda está fechada 💜 Escolhe outro dia, por favor.");
     campo.value = primeiraDataLivre(escolhaAtual(i).prazo);
+    const estado = estadoCalendario(i);
+    estado.selecionada = campo.value;
+    desenharCalendario(i);
   }
 }
 
@@ -494,8 +642,8 @@ function pedir(i){
   const primeiraFoto = (cor && cor.foto) || fotosDaPeca(p)[0] || "";
   const foto = primeiraFoto
     ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
-  const nomeCliente = document.getElementById("nomeCliente-"+i).value.trim();
-  if(!nomeCliente){ alert("Coloca seu nome para finalizar a encomenda 💜"); document.getElementById("nomeCliente-"+i).focus(); return; }
+  const nomeCliente = nomeCompletoValido(i, "finalizar a encomenda");
+  if(!nomeCliente) return;
   const texto = "Oi, Amor em Crochê! 💜 Meu nome é " + nomeCliente + " e quero pedir esta peça:\n\n" +
     "🧶 Peça: " + p.nome + "\n" +
     (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
@@ -516,6 +664,15 @@ function pedir(i){
     "📅 Quero receber: " + data + ", no período da " + hora + "\n" +
     (foto ? "📷 Foto da peça: " + foto + "\n" : "") +
     "\nPode me passar o Pix ou o link do cartão para pagar?";
+  registrarPedido({
+    peca_nome: p.nome,
+    tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · retirada " + hora),
+    valor: escolha.preco,
+    cliente_nome: nomeCliente,
+    cliente_whatsapp: "",
+    retirada_em: campoData.value,
+    status: "em-producao"
+  });
   location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
 }
 
