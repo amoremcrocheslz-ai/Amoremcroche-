@@ -57,7 +57,10 @@ async function carregar(){
     });
     const dados = await r.json();
     if(Array.isArray(dados) && dados.length){
-      PECAS = dados.map(p=>({nome:p.nome, secao:p.secao, descricao:p.descricao, foto:p.foto_url, tamanhos:p.tamanhos}));
+      const doPainel = dados.map(p=>({nome:p.nome, secao:p.secao, descricao:p.descricao, foto:p.foto_url, tamanhos:p.tamanhos || {}}));
+      const nomesDoPainel = new Set(doPainel.map(p=>p.nome.trim().toLowerCase()));
+      const fixas = (window.PECAS_EXEMPLO || []).filter(p=>!nomesDoPainel.has(p.nome.trim().toLowerCase()));
+      PECAS = [...fixas, ...doPainel];
     }
   }catch(e){}
   mostrar();
