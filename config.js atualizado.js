@@ -24,13 +24,4 @@ window.LOJA = {
 
 // Peças de EXEMPLO para testar o painel (preços que a Chayanne já passou).
 // Confirmar a seção de cada uma antes de publicar.
-window.PECAS_EXEMPLO = [
-  {
-    id: "vestido-dourado",
-    nome: "Vestido Dourado",
-    secao: "sob-encomenda",
-    descricao: "Feito sob medida, com elástico nas costas.",
-    foto: "image.jpeg",
-    tamanhos: { PP: 265.00, P: 295.00, M: 350.00, G: 395.00 }
-  }
-];
+window.PECAS_EXEMPLO = [];
