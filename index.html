@@ -88,6 +88,9 @@
   .pagamentoBox h3,.infoBox h3{color:var(--lilas-escuro);margin:12px 0 4px}
   .resumo{background:#efe4fb;border-radius:12px;padding:12px;font-weight:600;white-space:pre-line}
   .copiarPix{background:var(--lilas-escuro);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;width:100%}
+  .comprovanteAviso{background:#efe4fb;border:2px solid var(--lilas);border-radius:12px;padding:14px;margin:12px 0;font-size:17px;font-weight:800;color:var(--lilas-escuro);text-align:center;line-height:1.4}
+  .pixCodigo{width:100%;box-sizing:border-box;font-size:11px;color:#666;border:1px solid #e6d7f7;border-radius:10px;padding:8px;margin:8px 0;word-break:break-all}
+  .pixChave{font-size:13px;color:#7b4fa6;margin:8px 0 0}
   .relacionadas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
   .relacionada{background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:12px;padding:8px;cursor:pointer}
   .relacionada img{width:100%;height:110px;object-fit:contain}
@@ -882,12 +885,22 @@ function atualizarPagamento(i){
   const parcBox = document.getElementById("parceladoBox-"+i);
   parcBox.hidden = forma!=="parcelado-vista";
   if(forma==="pix"){
-    pixBox.innerHTML = CONFIG_LOJA.pix
-      ? `<p><strong>Chave Pix:</strong> ${esc(CONFIG_LOJA.pix)}
-           ${CONFIG_LOJA.pixNome ? "<br>Recebedor: " + esc(CONFIG_LOJA.pixNome) : ""}</p>
-         <button type="button" class="copiarPix" onclick="copiarPix()">Copiar chave Pix</button>
-         <p class="ajudaNome">Paga no seu banco e manda o comprovante no WhatsApp 💜</p>`
-      : `<p>A chave Pix vai no WhatsApp para você pagar e mandar o comprovante 💜</p>`;
+    if(CONFIG_LOJA.pix){
+      const codigo = gerarPixCopiaECola(CONFIG_LOJA.pix, preco.final);
+      window._pixCodigos = window._pixCodigos || {};
+      window._pixCodigos[i] = codigo;
+      pixBox.innerHTML =
+        `<p><strong>Pix copia e cola — ${brl(preco.final)}</strong>` +
+        (preco.pct ? ` <span>(já com ${preco.pct}% de desconto 💜)</span>` : "") +
+        (CONFIG_LOJA.pixNome ? `<br>Recebedor: ${esc(CONFIG_LOJA.pixNome)}` : "") + `</p>
+         <textarea class="pixCodigo" readonly rows="3" onclick="this.select()">${esc(codigo)}</textarea>
+         <button type="button" class="copiarPix" onclick="copiarPixCodigo(${i})">Copiar código Pix de ${brl(preco.final)}</button>
+         <p class="pixChave">Chave Pix: ${esc(CONFIG_LOJA.pix)}</p>
+         <div class="comprovanteAviso">📲 Depois de pagar, manda o comprovante no WhatsApp para confirmarmos seu pedido 💜</div>`;
+    } else {
+      pixBox.innerHTML = `<p>A chave Pix vai no WhatsApp para você pagar 💜</p>
+        <div class="comprovanteAviso">📲 Depois de pagar, manda o comprovante no WhatsApp para confirmarmos seu pedido 💜</div>`;
+    }
   } else if(forma==="credito"){
     pixBox.innerHTML = `<p>No cartão, a gente gera o link da InfinitePay para você no WhatsApp,
       com as parcelas aparecendo lá 💜</p>`;
@@ -914,10 +927,46 @@ function atualizarPagamento(i){
   document.getElementById("resumo-"+i).textContent = linhas.join("\n");
   atualizarTotal(i);
 }
-function copiarPix(){
-  const chave = CONFIG_LOJA.pix || "";
-  if(navigator.clipboard) navigator.clipboard.writeText(chave);
-  alert("Chave Pix copiada 💜");
+function campoPix(id, valor){
+  return id + String(valor.length).padStart(2,"0") + valor;
+}
+function normalizarPix(texto, max){
+  return String(texto || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toUpperCase().replace(/[^A-Z0-9 ]/g,"").trim().slice(0, max);
+}
+function crc16Pix(texto){
+  let crc = 0xFFFF;
+  for(let n=0; n<texto.length; n++){
+    crc ^= texto.charCodeAt(n) << 8;
+    for(let b=0; b<8; b++){
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      crc &= 0xFFFF;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4,"0");
+}
+function gerarPixCopiaECola(chave, valor){
+  const nome = normalizarPix(CONFIG_LOJA.pixNome || "AMOR EM CROCHE", 25) || "AMOR EM CROCHE";
+  const cidade = normalizarPix(CONFIG_LOJA.pixCidade || "SAO LUIS", 15) || "SAO LUIS";
+  const conta = campoPix("00","br.gov.bcb.pix") + campoPix("01", String(chave).trim());
+  let payload =
+    campoPix("00","01") +
+    campoPix("26", conta) +
+    campoPix("52","0000") +
+    campoPix("53","986") +
+    campoPix("54", Number(valor).toFixed(2)) +
+    campoPix("58","BR") +
+    campoPix("59", nome) +
+    campoPix("60", cidade) +
+    campoPix("62", campoPix("05","***")) +
+    "6304";
+  return payload + crc16Pix(payload);
+}
+function copiarPixCodigo(i){
+  const codigo = (window._pixCodigos || {})[i] || "";
+  if(navigator.clipboard && codigo) navigator.clipboard.writeText(codigo);
+  alert("Código Pix copiado 💜 Cola no seu banco que o valor já aparece certinho.");
 }
 async function buscarCliente(nome){
   const chave = chaveNomeLoja(nome);
