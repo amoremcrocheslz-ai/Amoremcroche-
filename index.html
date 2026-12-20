@@ -269,7 +269,8 @@ function mostrar(){
           </select>
         </label>
         <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>
-        <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
+        <label>Seu nome<input type="text" id="nomeCliente-${i}" placeholder="Escreve seu nome"></label>
+        <a class="pedir" href="#" onclick="pedir(${i});return false;">Finalizar encomenda no WhatsApp</a>
       </div>
     </article>`;
   }).join("");
@@ -355,7 +356,9 @@ function pedir(i){
   const primeiraFoto = fotosDaPeca(p)[0] || "";
   const foto = primeiraFoto
     ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
-  const texto = "Oi, Amor em Crochê! 💜 Quero pedir esta peça:\n\n" +
+  const nomeCliente = document.getElementById("nomeCliente-"+i).value.trim();
+  if(!nomeCliente){ alert("Coloca seu nome para finalizar a encomenda 💜"); document.getElementById("nomeCliente-"+i).focus(); return; }
+  const texto = "Oi, Amor em Crochê! 💜 Meu nome é " + nomeCliente + " e quero pedir esta peça:\n\n" +
     "🧶 Peça: " + p.nome + "\n" +
     (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
     (p.descricao ? "✨ Detalhes: " + p.descricao + "\n" : "") +
