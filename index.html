@@ -9,6 +9,7 @@
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
   header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:28px 16px}
   header h1{margin:0;font-size:30px} header p{margin:6px 0 0;opacity:.95}
+  #logoLoja{max-height:150px;max-width:85%;object-fit:contain;border-radius:16px}
   nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px 12px 4px}
   nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;font-weight:600}
   nav button.ativo{background:var(--lilas);color:#fff}
@@ -45,17 +46,31 @@
   .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
   footer{text-align:center;padding:24px;color:var(--lilas-escuro)}
   .vazio{text-align:center;padding:40px 16px;color:var(--lilas-escuro)}
+  .cores{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+  .corBtn{background:none;border:0;cursor:pointer;text-align:center;padding:2px;font-size:13px;color:var(--texto);font-weight:600}
+  .corBtn .bolinhaCor{display:block;width:42px;height:42px;border-radius:50%;margin:0 auto 4px;
+    border:2.5px solid #d8c6f0;box-shadow:0 1px 4px rgba(123,79,166,.25)}
+  .corBtn.escolhida .bolinhaCor{border-color:var(--lilas-escuro);outline:3px solid #e6d7f7}
+  .corBtn.escolhida{color:var(--lilas-escuro)}
+  .miniCores{display:flex;gap:5px;margin:4px 2px}
+  .miniCores span{width:16px;height:16px;border-radius:50%;border:1.5px solid #d8c6f0}
+  .tintaCor{position:absolute;inset:0;mix-blend-mode:color;opacity:.55;pointer-events:none;z-index:1}
+  .simulacao{position:absolute;bottom:10px;left:10px;z-index:2;background:rgba(123,79,166,.88);color:#fff;
+    font-size:12.5px;font-weight:700;border-radius:999px;padding:6px 11px;pointer-events:none;max-width:85%}
+  .bolinhas,.arrasta{z-index:3}
 </style>
 </head>
 <body>
 <header>
-  <h1>Amor em Crochê 💜</h1>
+  <img id="logoLoja" alt="Logomarca da Amor em Crochê" hidden>
+  <h1 id="tituloLoja">Amor em Crochê 💜</h1>
   <p>Feito com a mão e com o coração · @amoremcroche_slz · São Luís</p>
 </header>
 <nav id="secoes">
   <button data-secao="promocoes">Promoções</button>
   <button data-secao="pronta-entrega">Pronta entrega</button>
   <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
+  <button data-secao="inspiracoes">Inspirações ✨</button>
 </nav>
 <div id="categorias"></div>
 <main>
@@ -71,6 +86,7 @@ const ORDEM_TAMANHOS = ["PP","P","M","G","GG"];
 let secaoAtual = "sob-encomenda";
 let categoriaAtual = "Todas";
 let PECAS = window.PECAS_EXEMPLO || [];
+let INSPIRACOES = [];
 let DIAS_FECHADOS = new Set();
 
 function isoLocal(d){
@@ -184,12 +200,30 @@ async function carregar(){
     const agenda = await r2.json();
     if(Array.isArray(agenda)) DIAS_FECHADOS = new Set(agenda.filter(d=>d.fechado).map(d=>d.dia));
   }catch(e){}
+  try{
+    const r3 = await fetch(window.LOJA.supabaseUrl + "/rest/v1/configuracoes?select=*&chave=eq.logo", { headers: cab });
+    const conf = await r3.json();
+    if(Array.isArray(conf) && conf[0] && conf[0].valor){
+      const img = document.getElementById("logoLoja");
+      img.src = conf[0].valor; img.hidden = false;
+      document.getElementById("tituloLoja").hidden = true;
+    }
+  }catch(e){}
+  try{
+    const r4 = await fetch(window.LOJA.supabaseUrl + "/rest/v1/inspiracoes?select=*&ativa=eq.true", { headers: cab });
+    const dados = await r4.json();
+    if(Array.isArray(dados)) INSPIRACOES = dados.map(p=>({
+      nome:p.nome, descricao:p.descricao, foto:p.foto_url, categoria:p.categoria || "",
+      tamanhos:{_detalhes:{cores: Array.isArray(p.cores) ? p.cores : []}}
+    }));
+  }catch(e){}
   desenharCategorias();
   mostrar();
 }
 
 function desenharCategorias(){
-  const presentes = [...new Set(PECAS.map(p=>p.categoria).filter(Boolean))];
+  const fonte = secaoAtual==="inspiracoes" ? INSPIRACOES : PECAS;
+  const presentes = [...new Set(fonte.map(p=>p.categoria).filter(Boolean))];
   const todas = ["Todas", ...presentes];
   if(!todas.includes(categoriaAtual)) categoriaAtual = "Todas";
   document.getElementById("categorias").innerHTML = todas.map(c =>
@@ -207,14 +241,64 @@ function fotosDaPeca(p){
   try{ const v = JSON.parse(p.foto); if(Array.isArray(v)) return v; }catch(e){}
   return [p.foto];
 }
-function fotosHtml(p){
-  const fotos = fotosDaPeca(p);
+function coresDaPeca(p){
+  const cores = detalhesDaPeca(p).cores;
+  return Array.isArray(cores) ? cores.filter(c=>c && c.nome) : [];
+}
+function hexSeguro(hex){
+  return /^#[0-9a-f]{6}$/i.test(hex||"") ? hex : "#b388d9";
+}
+function corEscolhida(p, i){
+  const cores = coresDaPeca(p);
+  if(!cores.length) return null;
+  const idx = (window._corEscolhida && window._corEscolhida[i]) || 0;
+  return cores[Math.min(idx, cores.length-1)];
+}
+function fotosHtml(p, i){
+  const cor = corEscolhida(p, i);
+  let fotos = fotosDaPeca(p);
+  let simulando = false;
+  if(cor && cor.foto){
+    // Foto real da cor escolhida vem primeiro; as outras fotos continuam no carrossel
+    fotos = [cor.foto, ...fotos.filter(f=>f!==cor.foto)];
+  } else if(cor && fotos.length){
+    simulando = true;
+  }
   if(!fotos.length) return "Foto da peça";
-  if(fotos.length===1) return `<img src="${esc(fotos[0])}" alt="${esc(p.nome)}">`;
+  const aviso = simulando
+    ? `<div class="tintaCor" style="background:${hexSeguro(cor.hex)}"></div>` +
+      `<div class="simulacao">Simulação de cor — o tom real pode variar</div>` : "";
+  if(fotos.length===1)
+    return `<img src="${esc(fotos[0])}" alt="${esc(p.nome)}${cor ? " na cor " + esc(cor.nome) : ""}">` + aviso;
   return `<div class="carrossel" onscroll="rolarFoto(this)">` +
-    fotos.map(f=>`<img src="${esc(f)}" alt="${esc(p.nome)}">`).join("") + `</div>` +
+    fotos.map(f=>`<img src="${esc(f)}" alt="${esc(p.nome)}">`).join("") + `</div>` + aviso +
     `<div class="arrasta">Arrasta para o lado ›</div>` +
     `<div class="bolinhas">` + fotos.map((_,n)=>`<span class="${n===0?"ativa":""}"></span>`).join("") + `</div>`;
+}
+function coresHtml(p, i){
+  const cores = coresDaPeca(p);
+  if(!cores.length) return "";
+  const escolhida = corEscolhida(p, i);
+  return `<p style="margin:12px 0 2px"><strong>Cor da peça:</strong>
+      <span id="corNome-${i}">${esc(escolhida.nome)}</span></p>
+    <p style="margin:2px 0;font-size:14px">Toca numa cor para ver como a peça fica 💜</p>
+    <div class="cores" id="cores-${i}">` +
+    cores.map((c,idx)=>
+      `<button type="button" class="corBtn${c===escolhida?" escolhida":""}"
+         onclick="trocarCor(${i},${idx})" aria-label="Cor ${esc(c.nome)}">
+         <span class="bolinhaCor" style="background:${hexSeguro(c.hex)}"></span>${esc(c.nome)}
+       </button>`).join("") + `</div>` +
+    (escolhida.foto ? "" :
+      `<p style="font-size:14px;margin:4px 0">Sem foto nesta cor ainda: a imagem é uma
+         <strong>simulação</strong> e o tom real pode variar.</p>`);
+}
+function trocarCor(i, idx){
+  const p = window._pecasVisiveis[i];
+  window._corEscolhida = window._corEscolhida || {};
+  window._corEscolhida[i] = idx;
+  document.getElementById("foto-"+i).innerHTML = fotosHtml(p, i);
+  const caixa = document.getElementById("coresCaixa-"+i);
+  if(caixa) caixa.innerHTML = coresHtml(p, i);
 }
 function rolarFoto(el){
   const n = Math.round(el.scrollLeft / el.clientWidth);
@@ -222,11 +306,59 @@ function rolarFoto(el){
     .forEach((b,i)=>b.classList.toggle("ativa", i===n));
 }
 
+function mostrarInspiracoes(){
+  const grade = document.getElementById("grade");
+  const lista = INSPIRACOES.filter(p =>
+    categoriaAtual==="Todas" || p.categoria===categoriaAtual);
+  const vazio = document.getElementById("vazio");
+  vazio.hidden = lista.length>0;
+  vazio.textContent = "Nenhuma inspiração aqui ainda. Chama no WhatsApp que a gente combina 💜";
+  window._corEscolhida = {};
+  grade.innerHTML = lista.map((p,i)=>`
+    <article class="peca" id="peca-${i}" onclick="abrirPeca(${i},event)">
+      <div class="foto" id="foto-${i}">${fotosHtml(p,i)}</div>
+      ${p.categoria ? `<span class="categoria">${esc(p.categoria)}</span>` : ""}
+      <h2>${esc(p.nome)}</h2>
+      <p class="preco">Peça o orçamento 💜</p>
+      ${coresDaPeca(p).length ? `<div class="miniCores">${coresDaPeca(p).map(c=>
+        `<span style="background:${hexSeguro(c.hex)}" title="${esc(c.nome)}"></span>`).join("")}</div>` : ""}
+      <p class="toque">Toca para ver e pedir o orçamento 💜</p>
+      <div class="detalhe">
+        ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+        <p>É uma <strong>inspiração</strong>: a gente faz a sua do seu jeitinho, sob encomenda ✨</p>
+        <div id="coresCaixa-${i}">${coresHtml(p,i)}</div>
+        <label>Seu nome<input type="text" id="nomeCliente-${i}" placeholder="Escreve seu nome"></label>
+        <a class="pedir" href="#" onclick="pedirOrcamento(${i});return false;">Pedir orçamento no WhatsApp</a>
+      </div>
+    </article>`).join("");
+  window._pecasVisiveis = lista;
+}
+function pedirOrcamento(i){
+  const p = window._pecasVisiveis[i];
+  const nomeCliente = document.getElementById("nomeCliente-"+i).value.trim();
+  if(!nomeCliente){ alert("Coloca seu nome para pedir o orçamento 💜"); document.getElementById("nomeCliente-"+i).focus(); return; }
+  const cor = corEscolhida(p, i);
+  const primeiraFoto = (cor && cor.foto) || fotosDaPeca(p)[0] || "";
+  const foto = primeiraFoto
+    ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
+  const texto = "Oi, Amor em Crochê! 💜 Meu nome é " + nomeCliente +
+    ", gostei desta inspiração e queria saber os valores:\n\n" +
+    "✨ Inspiração: " + p.nome + "\n" +
+    (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
+    (cor ? "🎨 Cor que eu quero: " + cor.nome + "\n" : "") +
+    (foto ? "📷 Foto da inspiração: " + foto + "\n" : "") +
+    "\nPode me passar o orçamento e o prazo?";
+  location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
+}
 function mostrar(){
+  if(secaoAtual==="inspiracoes"){ mostrarInspiracoes(); return; }
+  document.getElementById("vazio").textContent =
+    "Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜";
   const grade = document.getElementById("grade");
   const pecas = PECAS.filter(p => p.secao===secaoAtual &&
     (categoriaAtual==="Todas" || p.categoria===categoriaAtual));
   document.getElementById("vazio").hidden = pecas.length>0;
+  window._corEscolhida = {};
   grade.innerHTML = pecas.map((p,i)=>{
     const escolhas = escolhasDaPeca(p);
     const faixas = faixasChaveiro(p);
@@ -246,14 +378,17 @@ function mostrar(){
     const faixasHtml = faixas.map((f,idx)=>
       `<option value="${idx}">${esc(textoFaixa(p, primeiraBase, f))}</option>`).join("");
     return `<article class="peca" id="peca-${i}" onclick="abrirPeca(${i},event)">
-      <div class="foto">${fotosHtml(p)}</div>
+      <div class="foto" id="foto-${i}">${fotosHtml(p,i)}</div>
       ${p.categoria ? `<span class="categoria">${esc(p.categoria)}</span>` : ""}
       <h2>${esc(p.nome)}</h2>
       ${aPartir ? `<p class="preco">a partir de ${brl(aPartir)}</p>` : ""}
+      ${coresDaPeca(p).length ? `<div class="miniCores">${coresDaPeca(p).map(c=>
+        `<span style="background:${hexSeguro(c.hex)}" title="${esc(c.nome)}"></span>`).join("")}</div>` : ""}
       <p class="toque">Toca para ver os detalhes 💜</p>
       <div class="detalhe">
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}
+        <div id="coresCaixa-${i}">${coresHtml(p,i)}</div>
         ${(detalhesDaPeca(p).tipoCategoria==="chaveiro" || p.categoria==="Chaveiro") ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
         ${ehPersonalizado(p, primeira) ? `<p>🪪 Personalizado: você escolhe a plaquinha de acrílico no WhatsApp.</p>` : ""}
         ${escolhas.length ? `<label>${faixas.length ? "Modelo e detalhe" : rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
@@ -281,7 +416,7 @@ function mostrar(){
 }
 
 function abrirPeca(i, evento){
-  if(evento.target.closest("select,input,a,.carrossel")) return;
+  if(evento.target.closest("select,input,a,button,.carrossel")) return;
   const cartao = document.getElementById("peca-"+i);
   const jaAberta = cartao.classList.contains("aberta");
   document.querySelectorAll(".peca.aberta").forEach(c=>c.classList.remove("aberta"));
@@ -355,7 +490,8 @@ function pedir(i){
   const hora = document.getElementById("hora-"+i).value;
   const data = new Date(campoData.value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
-  const primeiraFoto = fotosDaPeca(p)[0] || "";
+  const cor = corEscolhida(p, i);
+  const primeiraFoto = (cor && cor.foto) || fotosDaPeca(p)[0] || "";
   const foto = primeiraFoto
     ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
   const nomeCliente = document.getElementById("nomeCliente-"+i).value.trim();
@@ -365,6 +501,7 @@ function pedir(i){
     (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
     (p.descricao ? "✨ Detalhes: " + p.descricao + "\n" : "") +
     (p.medida ? "📐 Medida: " + p.medida + "\n" : "") +
+    (cor ? "🎨 Cor: " + cor.nome + "\n" : "") +
     (escolha.rotulo
       ? (escolha.tipo==="tamanho" ? "📏 Tamanho: " : "🎀 Opção: ") + escolha.rotulo + "\n" : "") +
     (escolha.rotuloFaixa
@@ -387,6 +524,8 @@ document.getElementById("secoes").addEventListener("click", e=>{
   document.querySelectorAll("#secoes button").forEach(b=>b.classList.remove("ativo"));
   e.target.classList.add("ativo");
   secaoAtual = e.target.dataset.secao;
+  categoriaAtual = "Todas";
+  desenharCategorias();
   mostrar();
 });
 carregar();

@@ -44,11 +44,42 @@
   .categoriaLinha button{margin:0;padding:8px 14px;font-size:14px}
   .categoriaLinha .apagarCat{background:#efe4fb;color:var(--lilas-escuro)}
   .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
+  .coresCaixa{background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:14px;padding:6px 16px 16px;margin-top:16px}
+  .coresCaixa h3{color:var(--lilas-escuro);margin:14px 0 2px}
+  .corLinha{display:grid;grid-template-columns:1fr 64px;gap:0 12px;background:#fff;border:1.5px solid #e6d7f7;border-radius:12px;padding:4px 14px 14px;margin-top:12px}
+  .corLinha input[type=color]{height:48px;padding:4px;cursor:pointer}
+  .corLinha .fotoCor{grid-column:1/-1}
+  .corLinha .removerCor{grid-column:1/-1;background:#efe4fb;color:var(--lilas-escuro);padding:10px}
+  .corLinha img{grid-column:1/-1;max-height:140px;object-fit:contain;border-radius:10px;margin-top:8px}
+  .coresRapidas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .coresRapidas button{margin:0;padding:9px 14px;background:#efe4fb;color:var(--lilas-escuro);font-size:14px}
+  .adicionarCorBtn{background:#fff;color:var(--lilas-escuro);border:2px solid var(--lilas)}
+  .abas{display:flex;gap:8px;margin:16px 0 0}
+  .abas button{flex:1;margin:0;background:#fff;color:var(--lilas-escuro);border:2px solid var(--lilas);border-radius:999px}
+  .abas button.ativo{background:var(--lilas);color:#fff}
+  .paleta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .paleta button{margin:0;padding:9px 13px;background:#fff;color:var(--texto);border:2px solid #e6d7f7;font-size:14px;border-radius:999px}
+  .paleta button.ligada{background:#efe4fb;border-color:var(--lilas-escuro);color:var(--lilas-escuro);font-weight:700}
+  #logoPreview{max-height:140px;max-width:100%;object-fit:contain;border-radius:12px;margin-top:10px}
 </style>
 </head>
 <body>
 <main>
   <h1>Painel da Amor em Crochê 💜</h1>
+  <nav class="abas">
+    <button id="abaBtnCadastro" class="ativo" onclick="mostrarAba('cadastro')">Cadastro</button>
+    <button id="abaBtnInspiracoes" onclick="mostrarAba('inspiracoes')">Inspirações</button>
+  </nav>
+  <div id="abaCadastro">
+
+  <section class="cartao" id="logomarca">
+    <h2>Logomarca da loja</h2>
+    <p>Escolhe a imagem da sua logomarca: ela aparece no topo do site, na entrada da loja 💜</p>
+    <label>Imagem da logomarca<input id="logoFoto" type="file" accept="image/*"></label>
+    <img id="logoPreview" alt="Logomarca atual" hidden>
+    <button onclick="salvarLogo()">Salvar logomarca no site</button>
+    <p id="msgLogo"></p>
+  </section>
 
   <section class="cartao" id="cadastro">
     <h2>Cadastrar peça</h2>
@@ -68,6 +99,18 @@
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
     <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)
       <input id="foto" type="file" accept="image/*" multiple></label>
+
+    <div class="coresCaixa" id="coresCaixa">
+      <h3>Cores da peça 🎨</h3>
+      <p class="ajuda">Adiciona as cores que a cliente pode escolher, uma de cada vez: escreve o nome
+        (ex.: Rosa, Azul, Amarelo), toca na bolinha para escolher o tom e, se tiver,
+        coloca a <strong>foto da peça naquela cor</strong> — é a foto que mostra a cor certinha.
+        Sem foto da cor, o site mostra uma <strong>simulação</strong> por cima da foto principal
+        e avisa que o tom real pode variar.</p>
+      <div class="coresRapidas" id="coresRapidas"></div>
+      <div id="listaCores"></div>
+      <button type="button" class="adicionarCorBtn" onclick="adicionarCor()">+ Adicionar outra cor</button>
+    </div>
 
     <p class="dicaCategoria" id="dicaCategoria">Escolhe a categoria para aparecerem as informações dela 💜</p>
 
@@ -255,6 +298,42 @@
     <h2>Pedidos</h2>
     <div id="listaPedidos"></div>
   </section>
+
+  </div>
+  <div id="abaInspiracoes" hidden>
+  <section class="cartao" id="inspiracoes">
+    <h2>Inspirações</h2>
+    <p>Aqui você coloca as ideias de peças para as clientes verem. Não precisa de preço:
+      a cliente toca na inspiração, escolhe a cor e pede o <strong>orçamento no WhatsApp</strong> 💜</p>
+    <label>Nome da inspiração<input id="inspNome" placeholder="Ex.: Biquíni de flor"></label>
+    <label>Categoria
+      <select id="inspCategoria"><option value="">Escolhe a categoria</option></select>
+    </label>
+    <label>Adicionar categoria nova<input id="inspNovaCategoria" placeholder="Ex.: Saída de praia"></label>
+    <button type="button" onclick="adicionarCategoriaInsp()">Adicionar categoria</button>
+    <label>Descrição<textarea id="inspDescricao" rows="2" placeholder="Ex.: Ideia para fazer sob encomenda, do seu jeitinho"></textarea></label>
+    <label>Fotos da inspiração (pode escolher várias)
+      <input id="inspFoto" type="file" accept="image/*" multiple></label>
+    <div class="coresCaixa">
+      <h3>Cores da linha 🎨</h3>
+      <p class="ajuda">Toca nas cores para <strong>ligar</strong> as que você tem ou consegue fazer,
+        e toca de novo para desligar. A cliente vai poder tocar na cor e ver como a peça fica:
+        se você colocar a <strong>foto naquela cor</strong>, aparece a foto de verdade; sem foto,
+        o site mostra uma <strong>simulação</strong> e avisa que o tom real pode variar.</p>
+      <div class="paleta" id="paletaInsp"></div>
+      <div class="linhaTamanhos">
+        <label>Outra cor — nome<input id="inspCorNome" placeholder="Ex.: Verde bandeira"></label>
+        <label>Tom<input id="inspCorHex" type="color" value="#58b368"></label>
+      </div>
+      <button type="button" class="adicionarCorBtn" onclick="adicionarCorInspCustom()">+ Adicionar esta cor</button>
+      <div id="listaCoresInsp"></div>
+    </div>
+    <button onclick="salvarInspiracao()">Salvar inspiração no site</button>
+    <p id="msgInsp"></p>
+    <h3>Inspirações no site</h3>
+    <ul id="listaInspiracoes"></ul>
+  </section>
+  </div>
 </main>
 <script src="config.js atualizado.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -325,6 +404,16 @@ function desenharCategorias(manter){
     $("categoria").appendChild(op);
   }
   $("categoria").value = atual || "";
+  const inspAtual = $("inspCategoria") ? $("inspCategoria").value : "";
+  if($("inspCategoria")){
+    $("inspCategoria").innerHTML = `<option value="">Escolhe a categoria</option>` +
+      CATEGORIAS.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("");
+    if(inspAtual && ![...$("inspCategoria").options].some(o=>o.value===inspAtual)){
+      const op = document.createElement("option"); op.value = inspAtual; op.textContent = inspAtual;
+      $("inspCategoria").appendChild(op);
+    }
+    $("inspCategoria").value = inspAtual || "";
+  }
   $("listaCategorias").innerHTML = CATEGORIAS.map((c,i)=>
     `<div class="categoriaLinha"><strong>${esc(c.nome)}</strong>
      <span class="ajuda">${esc(ROTULO_TIPO[c.tipo]||"outro")}</span>
@@ -400,6 +489,67 @@ async function apagarCategoria(i){
   $("msgCategorias").textContent = "Categoria " + cat.nome + " apagada 💜";
   desenharCategorias($("categoria").value===cat.nome ? "" : $("categoria").value);
 }
+
+const CORES_SUGERIDAS = [
+  {nome:"Rosa",hex:"#f28bb4"},{nome:"Azul",hex:"#4a90d9"},{nome:"Amarelo",hex:"#f5d13d"},
+  {nome:"Verde",hex:"#58b368"},{nome:"Lilás",hex:"#b388d9"},{nome:"Vermelho",hex:"#d94a4a"},
+  {nome:"Laranja",hex:"#f08a3c"},{nome:"Branco",hex:"#ffffff"},{nome:"Preto",hex:"#2b2b2b"},
+  {nome:"Marrom",hex:"#8a5a3b"},{nome:"Bege",hex:"#e3cda7"},{nome:"Turquesa",hex:"#3fbdb8"}
+];
+function desenharCoresRapidas(){
+  $("coresRapidas").innerHTML = CORES_SUGERIDAS.map((c,i)=>
+    `<button type="button" onclick="adicionarCorSugerida(${i})">
+       <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};
+       border:1.5px solid #d8c6f0;vertical-align:-2px;margin-right:5px"></span>${esc(c.nome)}</button>`).join("");
+}
+function adicionarCorSugerida(i){
+  const c = CORES_SUGERIDAS[i];
+  if([...document.querySelectorAll("#listaCores .corNome")].some(el=>normalizar(el.value)===normalizar(c.nome))){
+    $("msg").textContent = "A cor " + c.nome + " já está na lista 💜"; return;
+  }
+  adicionarCor(c.nome, c.hex, "");
+}
+function adicionarCor(nome, hex, foto){
+  const linha = document.createElement("div");
+  linha.className = "corLinha";
+  linha.dataset.foto = foto || "";
+  linha.innerHTML =
+    `<label>Nome da cor<input class="corNome" placeholder="Ex.: Azul" value="${esc(nome||"")}"></label>
+     <label>Tom<input class="corHex" type="color" value="${/^#[0-9a-f]{6}$/i.test(hex||"") ? hex : "#f28bb4"}"></label>
+     <label class="fotoCor">Foto da peça nesta cor (se tiver)
+       <input class="corFoto" type="file" accept="image/*"></label>` +
+    (foto ? `<img src="${esc(foto)}" alt="Foto da cor ${esc(nome||"")}">
+             <p class="ajuda">Foto já guardada. Escolhe outra só se quiser trocar.</p>` : "") +
+    `<button type="button" class="removerCor" onclick="this.parentElement.remove()">Remover esta cor</button>`;
+  $("listaCores").appendChild(linha);
+}
+function limparCores(){ $("listaCores").innerHTML = ""; }
+function preencherCores(cores){
+  limparCores();
+  (Array.isArray(cores) ? cores : []).forEach(c=>{
+    if(c && c.nome) adicionarCor(c.nome, c.hex, c.foto || "");
+  });
+}
+async function lerCoresDoFormulario(){
+  const cores = [];
+  for(const linha of document.querySelectorAll("#listaCores .corLinha")){
+    const nome = linha.querySelector(".corNome").value.trim();
+    const arquivo = linha.querySelector(".corFoto").files[0];
+    if(!nome && !arquivo) continue;
+    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul) 💜"};
+    let foto = linha.dataset.foto || "";
+    if(arquivo){
+      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
+        arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+      const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo 💜"};
+      foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+    }
+    cores.push({nome, hex: linha.querySelector(".corHex").value, foto});
+  }
+  return {cores};
+}
+
 function gerarOpcoesChaveiro(d){
   const modelo = (d.modelo || "Chaveiro").trim();
   const perolas = [];
@@ -444,6 +594,9 @@ function opcoesParaTexto(opcoes){
 async function salvar(){
   const nome = $("nome").value.trim();
   if(!nome){ $("msg").textContent = "Coloca o nome da peça primeiro 💜"; return; }
+  const corSemNome = [...document.querySelectorAll("#listaCores .corLinha")].some(linha =>
+    linha.querySelector(".corFoto").files[0] && !linha.querySelector(".corNome").value.trim());
+  if(corSemNome){ $("msg").textContent = "Uma cor ficou sem nome. Escreve o nome dela (ex.: Azul) 💜"; return; }
   $("msg").textContent = "Salvando...";
   let foto_url = "";
   const arquivos = [...$("foto").files];
@@ -552,6 +705,9 @@ async function salvar(){
     if(!opcoes.length && detalhes.precoUnico)
       opcoes = [{nome: medida || "Peça da foto", preco: detalhes.precoUnico, prazo: detalhes.prazo}];
   }
+  const resultadoCores = await lerCoresDoFormulario();
+  if(resultadoCores.erro){ $("msg").textContent = resultadoCores.erro; return; }
+  if(resultadoCores.cores.length) detalhes.cores = resultadoCores.cores;
   tamanhos._detalhes = detalhes;
 
   const dados = {
@@ -580,6 +736,7 @@ async function salvar(){
     else el.value = "";
   });
   $("categoria").value = "";
+  limparCores();
   mostrarCategoria();
   listar();
 }
@@ -605,6 +762,7 @@ function editar(id){
   $("secao").value = p.secao;
   desenharCategorias(p.categoria || d.categoria || "");
   $("descricao").value = p.descricao || "";
+  preencherCores(d.cores);
   mostrarCategoria();
   const painel = painelDaCategoria($("categoria").value);
 
@@ -770,8 +928,222 @@ async function salvarAgenda(){
   $("msgAgenda").textContent = "Agenda salva 💜";
 }
 
+
+/* ===== Abas Cadastro / Inspirações ===== */
+function mostrarAba(aba){
+  $("abaCadastro").hidden = aba!=="cadastro";
+  $("abaInspiracoes").hidden = aba!=="inspiracoes";
+  $("abaBtnCadastro").classList.toggle("ativo", aba==="cadastro");
+  $("abaBtnInspiracoes").classList.toggle("ativo", aba==="inspiracoes");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ===== Logomarca ===== */
+async function carregarLogo(){
+  try{
+    const { data, error } = await sb.from("configuracoes").select("*").eq("chave","logo").maybeSingle();
+    if(error) throw error;
+    if(data && data.valor){ $("logoPreview").src = data.valor; $("logoPreview").hidden = false; }
+  }catch(e){
+    $("msgLogo").textContent = "Para guardar a logomarca, roda o texto novo no SQL Editor do Supabase 💜";
+  }
+}
+async function salvarLogo(){
+  const arquivo = $("logoFoto").files[0];
+  if(!arquivo){ $("msgLogo").textContent = "Escolhe a imagem da logomarca primeiro 💜"; return; }
+  $("msgLogo").textContent = "Salvando...";
+  const caminho = "logo-" + Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+  const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+  if(error){ $("msgLogo").textContent = "A imagem não subiu. Tenta de novo 💜"; return; }
+  const url = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+  const { error: erroSalvar } = await sb.from("configuracoes")
+    .upsert({chave:"logo", valor:url}, {onConflict:"chave"});
+  if(erroSalvar){
+    $("msgLogo").textContent = "Não guardou: roda o texto novo no SQL Editor do Supabase primeiro 💜";
+    return;
+  }
+  $("logoPreview").src = url; $("logoPreview").hidden = false;
+  $("msgLogo").textContent = "Logomarca salva no site 💜";
+}
+
+/* ===== Inspirações ===== */
+const PALETA_LINHAS = [
+  {nome:"Rosa",hex:"#f28bb4"},{nome:"Pink / Fúcsia",hex:"#d63384"},
+  {nome:"Azul",hex:"#4a90d9"},{nome:"Azul bic",hex:"#1c4fd6"},
+  {nome:"Turquesa",hex:"#3fbdb8"},{nome:"Amarelo",hex:"#f5d13d"},
+  {nome:"Verde",hex:"#58b368"},{nome:"Verde musgo",hex:"#5a6b3f"},
+  {nome:"Lilás",hex:"#b388d9"},{nome:"Roxo",hex:"#7b4fa6"},
+  {nome:"Vermelho",hex:"#d94a4a"},{nome:"Laranja",hex:"#f08a3c"},
+  {nome:"Branco",hex:"#ffffff"},{nome:"Preto",hex:"#2b2b2b"},
+  {nome:"Marrom",hex:"#8a5a3b"},{nome:"Bege",hex:"#e3cda7"},
+  {nome:"Cru / Off-white",hex:"#f3ead8"},{nome:"Dourado",hex:"#c9a227"},
+  {nome:"Cinza",hex:"#9a9a9a"}
+];
+let editandoInspId = null;
+function desenharPaletaInsp(){
+  $("paletaInsp").innerHTML = PALETA_LINHAS.map((c,i)=>{
+    const ligada = [...document.querySelectorAll("#listaCoresInsp .corNome")]
+      .some(el=>normalizar(el.value)===normalizar(c.nome));
+    return `<button type="button" class="${ligada?"ligada":""}" onclick="alternarCorInsp(${i})">
+      <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};
+      border:1.5px solid #d8c6f0;vertical-align:-2px;margin-right:5px"></span>${esc(c.nome)}</button>`;
+  }).join("");
+}
+function alternarCorInsp(i){
+  const c = PALETA_LINHAS[i];
+  const existente = [...document.querySelectorAll("#listaCoresInsp .corLinha")]
+    .find(l=>normalizar(l.querySelector(".corNome").value)===normalizar(c.nome));
+  if(existente) existente.remove();
+  else adicionarCorInsp(c.nome, c.hex, "");
+  desenharPaletaInsp();
+}
+function adicionarCorInsp(nome, hex, foto){
+  const linha = document.createElement("div");
+  linha.className = "corLinha";
+  linha.dataset.foto = foto || "";
+  linha.innerHTML =
+    `<label>Nome da cor<input class="corNome" value="${esc(nome||"")}"></label>
+     <label>Tom<input class="corHex" type="color" value="${/^#[0-9a-f]{6}$/i.test(hex||"") ? hex : "#f28bb4"}"></label>
+     <label class="fotoCor">Foto nesta cor (se tiver)
+       <input class="corFoto" type="file" accept="image/*"></label>` +
+    (foto ? `<img src="${esc(foto)}" alt="Foto da cor ${esc(nome||"")}">
+             <p class="ajuda">Foto já guardada. Escolhe outra só se quiser trocar.</p>` : "") +
+    `<button type="button" class="removerCor" onclick="this.parentElement.remove();desenharPaletaInsp()">Remover esta cor</button>`;
+  $("listaCoresInsp").appendChild(linha);
+  desenharPaletaInsp();
+}
+function adicionarCorInspCustom(){
+  const nome = $("inspCorNome").value.trim();
+  if(!nome){ $("msgInsp").textContent = "Escreve o nome da cor primeiro 💜"; return; }
+  if([...document.querySelectorAll("#listaCoresInsp .corNome")]
+      .some(el=>normalizar(el.value)===normalizar(nome))){
+    $("msgInsp").textContent = "Essa cor já está ligada 💜"; return;
+  }
+  adicionarCorInsp(nome, $("inspCorHex").value, "");
+  $("inspCorNome").value = "";
+}
+async function adicionarCategoriaInsp(){
+  const nome = $("inspNovaCategoria").value.trim();
+  if(!nome){ $("msgInsp").textContent = "Escreve o nome da categoria primeiro 💜"; return; }
+  if(CATEGORIAS.some(c=>normalizar(c.nome)===normalizar(nome))){
+    $("inspCategoria").value = CATEGORIAS.find(c=>normalizar(c.nome)===normalizar(nome)).nome;
+    $("msgInsp").textContent = "Essa categoria já existe e já ficou escolhida 💜"; return;
+  }
+  const { data, error } = await sb.from("categorias").insert({nome, tipo:"outro"}).select().single();
+  if(error){
+    $("msgInsp").textContent = "Não guardou a categoria: roda o texto das categorias no SQL Editor do Supabase 💜";
+    return;
+  }
+  CATEGORIAS.push({id:data.id, nome:data.nome, tipo:"outro"});
+  $("inspNovaCategoria").value = "";
+  desenharCategorias();
+  $("inspCategoria").value = nome;
+  $("msgInsp").textContent = "Categoria " + nome + " adicionada 💜";
+}
+async function lerCoresInsp(){
+  const cores = [];
+  for(const linha of document.querySelectorAll("#listaCoresInsp .corLinha")){
+    const nome = linha.querySelector(".corNome").value.trim();
+    const arquivo = linha.querySelector(".corFoto").files[0];
+    if(!nome && !arquivo) continue;
+    if(!nome) return {erro:"Uma cor ficou sem nome. Escreve o nome dela 💜"};
+    let foto = linha.dataset.foto || "";
+    if(arquivo){
+      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
+        arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+      const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+      if(error) return {erro:"A foto da cor " + nome + " não subiu. Tenta de novo 💜"};
+      foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+    }
+    cores.push({nome, hex: linha.querySelector(".corHex").value, foto});
+  }
+  return {cores};
+}
+async function salvarInspiracao(){
+  const nome = $("inspNome").value.trim();
+  if(!nome){ $("msgInsp").textContent = "Coloca o nome da inspiração primeiro 💜"; return; }
+  $("msgInsp").textContent = "Salvando...";
+  let foto_url = "";
+  const arquivos = [...$("inspFoto").files];
+  if(arquivos.length){
+    const urls = [];
+    for(const arquivo of arquivos){
+      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
+        arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+      const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
+      if(error){ $("msgInsp").textContent = "Uma foto não subiu. Tenta de novo 💜"; return; }
+      urls.push(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
+    }
+    foto_url = JSON.stringify(urls);
+  }
+  const resultado = await lerCoresInsp();
+  if(resultado.erro){ $("msgInsp").textContent = resultado.erro; return; }
+  const dados = {
+    nome, categoria: $("inspCategoria").value || "",
+    descricao: $("inspDescricao").value, cores: resultado.cores, ativa: true
+  };
+  if(foto_url) dados.foto_url = foto_url;
+  const resposta = editandoInspId
+    ? await sb.from("inspiracoes").update(dados).eq("id", editandoInspId)
+    : await sb.from("inspiracoes").insert(dados);
+  if(resposta.error){
+    $("msgInsp").textContent =
+      "Não salvou: roda o texto novo (inspirações) no SQL Editor do Supabase primeiro 💜 (" +
+      resposta.error.message + ")";
+    return;
+  }
+  editandoInspId = null;
+  $("msgInsp").textContent = "Inspiração salva no site 💜";
+  $("inspNome").value = ""; $("inspDescricao").value = ""; $("inspFoto").value = "";
+  $("listaCoresInsp").innerHTML = ""; desenharPaletaInsp();
+  listarInspiracoes();
+}
+async function listarInspiracoes(){
+  const { data, error } = await sb.from("inspiracoes").select("*").order("criada_em",{ascending:false});
+  if(error){
+    $("listaInspiracoes").innerHTML =
+      "<li>Para guardar as inspirações, roda o texto novo no SQL Editor do Supabase 💜</li>";
+    window._inspiracoes = [];
+    return;
+  }
+  window._inspiracoes = data || [];
+  $("listaInspiracoes").innerHTML = window._inspiracoes.map(p =>
+    `<li><strong>${esc(p.nome)}</strong>${p.categoria ? " · " + esc(p.categoria) : ""}
+      <br><button onclick="editarInspiracao('${p.id}')">Editar</button>
+      <button onclick="apagarInspiracao('${p.id}')">Apagar</button></li>`).join("") ||
+    "<li>Nenhuma inspiração ainda 💜</li>";
+}
+function editarInspiracao(id){
+  const p = (window._inspiracoes||[]).find(x=>x.id===id); if(!p) return;
+  editandoInspId = id;
+  mostrarAba("inspiracoes");
+  $("inspNome").value = p.nome;
+  desenharCategorias();
+  $("inspCategoria").value = p.categoria || "";
+  if(p.categoria && $("inspCategoria").value!==p.categoria){
+    const op = document.createElement("option"); op.value=p.categoria; op.textContent=p.categoria;
+    $("inspCategoria").appendChild(op); $("inspCategoria").value = p.categoria;
+  }
+  $("inspDescricao").value = p.descricao || "";
+  $("listaCoresInsp").innerHTML = "";
+  let cores = p.cores;
+  if(typeof cores==="string"){ try{cores=JSON.parse(cores);}catch(e){cores=[];} }
+  (Array.isArray(cores)?cores:[]).forEach(c=>{ if(c && c.nome) adicionarCorInsp(c.nome, c.hex, c.foto||""); });
+  desenharPaletaInsp();
+  $("msgInsp").textContent = "Editando: " + p.nome +
+    " — muda o que quiser e toca em Salvar inspiração no site 💜";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function apagarInspiracao(id){
+  if(!confirm("Apagar esta inspiração do site?")) return;
+  await sb.from("inspiracoes").delete().eq("id", id);
+  listarInspiracoes();
+}
+
 desenharCategorias();
-listar(); listarPedidos(); carregarAgenda(); carregarCategorias();
+desenharCoresRapidas();
+desenharPaletaInsp();
+listar(); listarPedidos(); carregarAgenda(); carregarCategorias(); carregarLogo(); listarInspiracoes();
 </script>
 </body>
 </html>
