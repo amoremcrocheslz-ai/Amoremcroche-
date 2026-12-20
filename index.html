@@ -10,8 +10,8 @@
   header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:28px 16px}
   header h1{margin:0;font-size:30px} header p{margin:6px 0 0;opacity:.95}
   #logoLoja{max-height:150px;max-width:85%;object-fit:contain;border-radius:16px}
-  nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px 12px 4px}
-  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;font-weight:600}
+  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 12px 4px;max-width:640px;margin:0 auto}
+  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 6px;font-size:14px;cursor:pointer;font-weight:600}
   nav button.ativo{background:var(--lilas);color:#fff}
   #categorias{display:flex;gap:8px;overflow-x:auto;padding:12px;scrollbar-width:none}
   #categorias::-webkit-scrollbar{display:none}
@@ -734,7 +734,7 @@ function pedir(i){
       : "Entrada: " + brl(plano.entradaEfetiva) + "\n" +
         "Restante: " + brl(plano.restante) + " em " + plano.parcelas + "x de " + brl(plano.valorParcela) +
         " (" + document.getElementById("ritmo-"+i).value + ")\n" +
-        "Quero receber a peça: " + document.getElementById("receberParcelado-"+i).value + "\n";
+        "Receber a peça: quando terminar de pagar todas as parcelas\n";
   }
   const texto = "Oi, Amor em Crochê! 💜 Meu nome é " + nomeCliente + " e quero pedir esta peça:\n\n" +
     "🧶 Peça: " + p.nome + "\n" +
@@ -824,8 +824,8 @@ function pagamentoHtml(p, i){
       </select></label>
     <div id="pixBox-${i}"></div>
     <div id="parceladoBox-${i}" hidden>
-      <p>Você dá uma entrada, parcela o restante sem cartão de crédito e recebe a peça
-        quando quitar — ou na data combinada, se não tiver pressa 💜</p>
+      <p>Você dá uma entrada, parcela o restante sem cartão de crédito e
+        <strong>só recebe a peça quando terminar de pagar</strong> 💜</p>
       <label>Qual valor de entrada você pode dar?
         <select id="entrada-${i}" onchange="atualizarPagamento(${i})">
           ${entradas.map(v=>`<option value="${v}">${brl(v)}</option>`).join("")}
@@ -844,12 +844,7 @@ function pagamentoHtml(p, i){
           <option value="início e fim do mês">Início e fim do mês (adiantando)</option>
           <option value="a combinar no WhatsApp">A combinar no WhatsApp</option>
         </select></label>
-      <label>Quando quer receber a peça?
-        <select id="receberParcelado-${i}" onchange="atualizarPagamento(${i})">
-          <option value="ao quitar as parcelas">Ao quitar as parcelas</option>
-          <option value="na data escolhida no calendário">Na data escolhida no calendário</option>
-          <option value="a combinar no WhatsApp">A combinar no WhatsApp</option>
-        </select></label>
+      <p>📦 Recebimento: <strong>quando terminar de pagar todas as parcelas</strong>.</p>
     </div>
     <label>Tem cupom de desconto?
       <input type="text" id="cupom-${i}" placeholder="Escreve o código do cupom" style="text-transform:uppercase"></label>
@@ -913,7 +908,7 @@ function atualizarPagamento(i){
       linhas.push("Entrada: " + brl(plano.entradaEfetiva));
       linhas.push("Restante: " + brl(plano.restante) + " em " + plano.parcelas +
         "x de " + brl(plano.valorParcela) + " (" + document.getElementById("ritmo-"+i).value + ")");
-      linhas.push("Receber a peça: " + document.getElementById("receberParcelado-"+i).value);
+      linhas.push("Receber a peça: quando terminar de pagar todas as parcelas");
     }
   }
   document.getElementById("resumo-"+i).textContent = linhas.join("\n");
