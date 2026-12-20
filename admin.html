@@ -1862,6 +1862,7 @@ async function listarVales(){
   }
   $("msgVales").textContent = "";
   const vales = data || [];
+  window._vales = vales;
   const disponiveis = vales.filter(v=>!v.usado).length;
   $("valeContagem").innerHTML = "<strong>" + vales.length + "</strong> " +
     (vales.length===1 ? "vale comprado" : "vales comprados") + " · <strong>" +
@@ -1873,12 +1874,31 @@ async function listarVales(){
       <span class="ajuda">${v.comprador ? "comprado por " + esc(v.comprador) : ""}${
         v.presenteada ? " · para " + esc(v.presenteada) : ""}${
         v.criado_em ? " · " + new Date(v.criado_em).toLocaleDateString("pt-BR") : ""}${
-        v.mensagem ? "<br>Mensagem: " + esc(v.mensagem) : ""}</span>
+        v.mensagem ? "<br>Mensagem: " + esc(v.mensagem) : ""}${
+        v.whatsapp_presenteada ? "<br>WhatsApp de quem vai receber: " + esc(v.whatsapp_presenteada) : ""}</span>
       <span class="ajuda"><strong>${v.usado ? "Usado" : "Disponível"}</strong></span>
+      ${v.whatsapp_presenteada ? `<button onclick="enviarValePresenteada('${esc(v.id)}')">Enviar vale no WhatsApp dela</button>` : ""}
       <button onclick="alternarValeUsado('${esc(v.id)}',${!v.usado})">${
         v.usado ? "Marcar como não usado" : "Marcar como usado"}</button>
     </div>`).join("")
     : "<p>Nenhum vale-presente comprado ainda.</p>";
+}
+function enviarValePresenteada(id){
+  const v = (window._vales||[]).find(x=>String(x.id)===String(id));
+  if(!v || !v.whatsapp_presenteada) return;
+  const numero = String(v.whatsapp_presenteada).replace(/\D/g,"");
+  const completo = numero.startsWith("55") ? numero : "55" + numero;
+  const primeiroNome = String(v.presenteada||"").trim().split(" ")[0];
+  const texto = "Olá, " + primeiroNome + "! Você ganhou um vale-presente da Amor em Crochê.\n\n" +
+    (v.comprador || "Alguém especial") + " presenteou você com um vale de " + brl(v.valor) +
+    " para escolher uma peça feita à mão, com carinho.\n" +
+    (v.mensagem ? "\nMensagem: \"" + v.mensagem + "\"\n" : "") +
+    "\nCódigo do seu vale: " + v.codigo + "\n" +
+    "Para usar, entre no site " + location.origin +
+    ", escolha sua peça, coloque na sacolinha e escreva o código no campo de cupom ou vale-presente. " +
+    "O desconto de até " + brl(v.valor) + " entra na hora.\n\n" +
+    "Amor em Crochê — Feito com a mão e com o coração.";
+  window.open("https://wa.me/" + completo + "?text=" + encodeURIComponent(texto), "_blank");
 }
 async function alternarValeUsado(id, usado){
   const { error } = await sb.from("vales_presente").update({usado}).eq("id", id);

@@ -2317,6 +2317,10 @@ function mostrarValePresente(){
       autocomplete="name" value="${esc(nomeSalvo())}"></label>
     <label>Nome de quem vai receber<input type="text" id="valePresenteada"
       placeholder="Ex.: Ana Souza"></label>
+    <label>WhatsApp de quem vai receber (com DDD)
+      <input type="tel" id="valeWhatsPresenteada" placeholder="Ex.: (98) 99999-9999"
+      autocomplete="tel"></label>
+    <p class="ajudaNome">É para esse número que vai a mensagem avisando que ela ganhou o vale-presente.</p>
     <label>Mensagem para ela (opcional)
       <textarea id="valeMensagem" rows="3" placeholder="Escreva um recadinho carinhoso..."></textarea></label>
     <button type="button" class="copiarPix" onclick="gerarValePresente()">Gerar meu vale-presente</button>
@@ -2335,35 +2339,65 @@ function atualizarValorValeCustom(){
   if(custom && Number(custom.value)>0)
     document.querySelectorAll("#valoresVale button").forEach(b=>b.classList.remove("ativo"));
 }
+function numeroWhatsCompleto(numero){
+  const digitos = String(numero||"").replace(/\D/g,"");
+  if(digitos.length<10) return "";
+  return digitos.startsWith("55") ? digitos : "55" + digitos;
+}
+function mensagemValePresenteada(v){
+  const primeiroNome = String(v.presenteada||"").trim().split(" ")[0];
+  return "Olá, " + primeiroNome + "! Você ganhou um vale-presente da Amor em Crochê.\n\n" +
+    v.comprador + " presenteou você com um vale de " + brl(v.valor) +
+    " para escolher uma peça feita à mão, com carinho.\n" +
+    (v.mensagem ? "\nMensagem de " + v.comprador + ": \"" + v.mensagem + "\"\n" : "") +
+    "\nCódigo do seu vale: " + v.codigo + "\n" +
+    "Para usar, entre no site " + location.origin + location.pathname +
+    ", escolha sua peça, coloque na sacolinha e escreva o código no campo de cupom ou vale-presente. " +
+    "O desconto de até " + brl(v.valor) + " entra na hora.\n\n" +
+    "Amor em Crochê — Feito com a mão e com o coração.";
+}
 async function gerarValePresente(){
   const custom = Number((document.getElementById("valeValorCustom") || {}).value) || 0;
   const valor = custom>0 ? Math.round(custom*100)/100 : Number(window._valeValorSelecionado);
   const comprador = document.getElementById("valeComprador").value.trim().replace(/\s+/g," ");
   const presenteada = document.getElementById("valePresenteada").value.trim().replace(/\s+/g," ");
   const mensagem = document.getElementById("valeMensagem").value.trim();
+  const whatsPresenteada = document.getElementById("valeWhatsPresenteada").value.trim();
   if(!(valor>0)){ alert("Escolhe o valor do vale-presente."); return; }
   if(comprador.split(" ").filter(Boolean).length<2){
     alert("Coloca seu nome e sobrenome para gerar o vale."); return;
   }
   if(!presenteada){ alert("Coloca o nome de quem vai receber o vale."); return; }
+  if(!numeroWhatsCompleto(whatsPresenteada)){
+    alert("Coloca o WhatsApp de quem vai receber, com DDD, para mandarmos o vale para ela.");
+    document.getElementById("valeWhatsPresenteada").focus(); return;
+  }
   const codigo = gerarCodigoVale();
   window._codigoValeAtual = codigo;
   let registrado = false;
-  try{
-    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/vales_presente", {
-      method:"POST",
-      headers:{apikey: window.LOJA.supabaseAnonKey,
+  const cabecalhosVale = {apikey: window.LOJA.supabaseAnonKey,
         Authorization: "Bearer " + window.LOJA.supabaseAnonKey,
-        "Content-Type":"application/json", Prefer:"return=minimal"},
-      body: JSON.stringify({codigo, valor, comprador, presenteada, mensagem,
-        usado:false, criado_em:new Date().toISOString()})
+        "Content-Type":"application/json", Prefer:"return=minimal"};
+  const dadosVale = {codigo, valor, comprador, presenteada, mensagem,
+    whatsapp_presenteada: whatsPresenteada, usado:false, criado_em:new Date().toISOString()};
+  try{
+    let r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/vales_presente", {
+      method:"POST", headers:cabecalhosVale, body: JSON.stringify(dadosVale)
     });
+    if(!r.ok){
+      // Coluna whatsapp_presenteada ainda não criada: grava sem ela
+      const {whatsapp_presenteada, ...semWhats} = dadosVale;
+      r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/vales_presente", {
+        method:"POST", headers:cabecalhosVale, body: JSON.stringify(semWhats)
+      });
+    }
     registrado = r.ok;
   }catch(e){}
   salvarIdentidade(comprador);
   const textoWhats = "Oi, Amor em Crochê! Meu nome é " + comprador +
     " e comprei um vale-presente de " + brl(valor) + " para " + presenteada + ".\n" +
     "Código do vale: " + codigo + "\n" +
+    "WhatsApp de quem vai receber: " + whatsPresenteada + "\n" +
     (mensagem ? "Mensagem: " + mensagem + "\n" : "") +
     "Vou pagar no Pix e mandar o comprovante aqui para vocês liberarem o código.";
   let pixHtml = "";
@@ -2390,7 +2424,12 @@ async function gerarValePresente(){
     <div class="comprovanteAviso">Depois de pagar, manda o comprovante no WhatsApp para liberarmos o código</div>
     ${registrado ? "" : `<p class="ajudaNome">Confirma o código pelo WhatsApp ao mandar o comprovante, para garantirmos o registro do vale.</p>`}
     <a class="pedir" href="https://wa.me/${window.LOJA.whatsapp}?text=${encodeURIComponent(textoWhats)}">
-      Avisar no WhatsApp e mandar o comprovante</a>`;
+      Avisar no WhatsApp e mandar o comprovante</a>
+    <p class="ajudaNome">Depois de pagar e mandar o comprovante, envie o vale para ela:</p>
+    <a class="pedir" target="_blank" rel="noopener"
+      href="https://wa.me/${numeroWhatsCompleto(whatsPresenteada)}?text=${encodeURIComponent(
+        mensagemValePresenteada({comprador, presenteada, mensagem, valor, codigo}))}">
+      Enviar vale no WhatsApp dela</a>`;
   document.getElementById("resultadoVale").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
