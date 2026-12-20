@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amor em Crochê — Feito com a mão e com o coração</title>
+<style>
+  :root{--lilas:#b388d9;--lilas-escuro:#7b4fa6;--fundo:#faf5ff;--texto:#3d2b52}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
+  header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:32px 16px}
+  header h1{margin:0;font-size:32px} header p{margin:6px 0 0;opacity:.95}
+  nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:16px}
+  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 18px;font-size:16px;cursor:pointer}
+  nav button.ativo{background:var(--lilas);color:#fff}
+  main{max-width:1000px;margin:0 auto;padding:0 16px 40px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .peca{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(123,79,166,.15)}
+  .peca .foto{background:#efe4fb;border-radius:12px;height:220px;display:flex;align-items:center;justify-content:center;color:var(--lilas-escuro);overflow:hidden}
+  .peca .foto img{width:100%;height:100%;object-fit:cover}
+  .preco{font-size:22px;font-weight:700;color:var(--lilas-escuro)}
+  select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px}
+  .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
+  footer{text-align:center;padding:24px;color:var(--lilas-escuro)}
+  .vazio{text-align:center;padding:40px 16px;color:var(--lilas-escuro)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Amor em Crochê 💜</h1>
+  <p>Feito com a mão e com o coração · @amoremcroche_slz · São Luís</p>
+</header>
+<nav id="secoes">
+  <button data-secao="promocoes">Promoções</button>
+  <button data-secao="pronta-entrega">Pronta entrega</button>
+  <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
+</nav>
+<main>
+  <div class="grade" id="grade"></div>
+  <p class="vazio" id="vazio" hidden>Nenhuma peça nesta seção ainda. Chama no WhatsApp que a gente combina 💜</p>
+</main>
+<footer>Retirada: seg a sex 8h–12h e 13h30–18h · sáb e dom 8h–13h<br>Pagamento: Pix ou cartão pela InfinitePay (parcelas no fechamento do pedido)</footer>
+<script src="config.js"></script>
+<script>
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+let secaoAtual = "sob-encomenda";
+
+function horariosDeHoje(){
+  const dia = new Date().getDay();
+  return window.LOJA.horariosRetirada[dia] || [];
+}
+
+function mostrar(){
+  const grade = document.getElementById("grade");
+  const pecas = (window.PECAS_EXEMPLO||[]).filter(p=>p.secao===secaoAtual);
+  document.getElementById("vazio").hidden = pecas.length>0;
+  grade.innerHTML = pecas.map((p,i)=>{
+    const tamanhos = Object.keys(p.tamanhos);
+    const opcoes = tamanhos.map(t=>`<option value="${t}">${t} — ${brl(p.tamanhos[t])}</option>`).join("");
+    const horas = horariosDeHoje().map(h=>`<option>${h}</option>`).join("");
+    return `<article class="peca">
+      <div class="foto">${p.foto?`<img src="${p.foto}" alt="${p.nome}">`:"Foto da peça"}</div>
+      <h2>${p.nome}</h2><p>${p.descricao||""}</p>
+      <label>Tamanho e preço<select id="tam-${i}">${opcoes}</select></label>
+      <label>Horário de retirada (hoje)<select id="hora-${i}">${horas}</select></label>
+      <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
+    </article>`;
+  }).join("");
+  window._pecasVisiveis = pecas;
+}
+
+function pedir(i){
+  const p = window._pecasVisiveis[i];
+  const tam = document.getElementById("tam-"+i).value;
+  const hora = document.getElementById("hora-"+i).value;
+  const texto = `Oi! Quero pedir: ${p.nome}, tamanho ${tam} (${brl(p.tamanhos[tam])}). Retirada hoje às ${hora}. Pode me passar o Pix ou o link do cartão?`;
+  location.href = `https://wa.me/${window.LOJA.whatsapp}?text=${encodeURIComponent(texto)}`;
+}
+
+document.getElementById("secoes").addEventListener("click", e=>{
+  if(e.target.tagName!=="BUTTON") return;
+  document.querySelectorAll("#secoes button").forEach(b=>b.classList.remove("ativo"));
+  e.target.classList.add("ativo");
+  secaoAtual = e.target.dataset.secao;
+  mostrar();
+});
+mostrar();
+</script>
+</body>
+</html>
