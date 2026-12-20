@@ -193,6 +193,13 @@
     border-radius:12px;padding:12px 16px;color:var(--lilas-escuro);font-weight:700;line-height:1.5;margin-bottom:12px}
   .sacolinhaBox{border-top:1.5px dashed #d8c6f0;margin-top:14px;padding-top:14px}
   .linhaQtdCor{display:grid;grid-template-columns:110px 1fr;gap:12px}
+  .linhaCorAtacado{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:end;margin:8px 0}
+  .linhaCorAtacado label{margin:0}
+  .linhaEncomendaAtacado{display:grid;grid-template-columns:1fr 1fr 96px;gap:10px;align-items:end;margin:8px 0}
+  .linhaEncomendaAtacado label{margin:0}
+  @media(max-width:560px){.linhaEncomendaAtacado{grid-template-columns:1fr 84px}}
+  .btnOutraCor{background:#fff;color:var(--lilas-escuro);border:1.5px solid #d8c6f0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;margin:6px 0 12px}
+  .rotuloTipoAtacado{display:inline-block;background:#efe4fb;color:var(--lilas-escuro);border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px}
   @media(max-width:480px){.linhaQtdCor{grid-template-columns:96px 1fr}}
   .botaoSacolinha{display:block;width:100%;background:var(--lilas-escuro);color:#fff;border:0;
     border-radius:12px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}
@@ -731,7 +738,7 @@ function mostrar(){
   const pecas = PECAS.filter(p =>
     (secaoAtual==="atacado" ? !!atacadoDaPeca(p)
      : secaoAtual==="favoritos" ? ehFavorita(p)
-     : p.secao===secaoAtual) &&
+     : (p.secao===secaoAtual && !detalhesDaPeca(p).atacadoCadastro)) &&
     (categoriaAtual==="Todas" || p.categoria===categoriaAtual) &&
     (!BUSCA || normalizarTexto(p.nome+" "+(p.categoria||"")+" "+(p.descricao||"")).includes(BUSCA)));
   document.getElementById("vazio").hidden = pecas.length>0;
@@ -796,12 +803,12 @@ function mostrar(){
         ${avaliacoesHtml(p) ? acordeao("★ Avaliações", avaliacoesHtml(p)) : ""}
         ${relacionadasHtml(p,i) ? acordeao("Você também pode gostar", relacionadasHtml(p,i)) : ""}
         <div class="sacolinhaBox">
-          ${atacadoDaPeca(p) ? `<p class="atacadoInfo">Preço de atacado: <strong>${brl(atacadoDaPeca(p).preco)} cada</strong>, a partir de 6 peças de atacado na sacolinha, podendo misturar peças e cores. Abaixo de 6, vale o preço normal.</p>` : ""}
+          ${atacadoDaPeca(p) ? atacadoBoxHtml(p,i) : `
           <div class="linhaQtdCor">
             <label>Quantidade<input type="number" id="qtd-${i}" min="1" ${estoqueDaPeca(p)!==null && estoqueDaPeca(p)>0 ? `max="${estoqueDaPeca(p)}"` : ""} value="1" inputmode="numeric"></label>
             <label>Cor que você quer (digite)<input type="text" id="corDigitada-${i}" placeholder="Ex.: lilás, verde-musgo..."></label>
           </div>
-          <button type="button" class="botaoSacolinha" onclick="adicionarSacolinha(${i})" ${estoqueDaPeca(p)===0 ? "disabled" : ""}>${estoqueDaPeca(p)===0 ? "Esgotado" : "Adicionar à sacolinha"}</button>
+          <button type="button" class="botaoSacolinha" onclick="adicionarSacolinha(${i})" ${estoqueDaPeca(p)===0 ? "disabled" : ""}>${estoqueDaPeca(p)===0 ? "Esgotado" : "Adicionar à sacolinha"}</button>`}
           ${botaoFavoritoHtml(p,i,true)}
           <p class="feedbackSacolinha" id="feedbackSacolinha-${i}"></p>
         </div>
@@ -1108,12 +1115,24 @@ function estoqueDaPeca(p){
   const e = detalhesDaPeca(p).estoque;
   return (e==null || e==="") ? null : Number(e);
 }
+function estoquePorCorDaPeca(p){
+  const d = detalhesDaPeca(p);
+  let lista = Array.isArray(d.estoquePorCor) ? d.estoquePorCor : [];
+  if(!lista.length && Array.isArray(d.cores))
+    lista = d.cores.filter(c=>c && c.estoque!=null)
+      .map(c=>({nome:c.nome, hex:c.hex, estoque:c.estoque}));
+  return lista.filter(c=>c && c.nome && c.estoque!=null)
+    .map(c=>({nome:c.nome, hex:c.hex||"#b388d9", estoque:Math.max(0,Number(c.estoque)||0)}));
+}
 function estoqueHtml(p){
   const e = estoqueDaPeca(p);
-  if(e===null) return "";
-  if(e<=0) return `<p class="estoqueAviso">Esgotado no momento</p>`;
-  if(e===1) return `<p class="estoqueAviso">Só resta 1 em estoque</p>`;
-  return `<p class="toque">${e} em estoque</p>`;
+  const porCor = estoquePorCorDaPeca(p);
+  const detalheCor = porCor.length
+    ? `<p class="toque">Estoque por cor: ${porCor.map(c=>esc(c.nome)+" "+c.estoque).join(" · ")}</p>` : "";
+  if(e===null) return detalheCor;
+  if(e<=0) return `<p class="estoqueAviso">Sem peças em estoque no momento${atacadoDaPeca(p) ? " — mas você pode encomendar no atacado" : ""}</p>` + detalheCor;
+  if(e===1) return `<p class="estoqueAviso">Só resta 1 em estoque</p>` + detalheCor;
+  return `<p class="toque">${e} em estoque</p>` + detalheCor;
 }
 function cupomGeralPara(p){
   const validos = CUPONS_ATIVOS.filter(c=>!c.categoria || c.categoria===p.categoria);
@@ -1131,8 +1150,8 @@ function notaParcelamentoHtml(){
 function precoCardHtml(p, aPartir){
   const atacado = atacadoDaPeca(p);
   if(atacado && secaoAtual==="atacado")
-    return `<p class="preco">Atacado: ${brl(atacado.preco)} cada` +
-      `<span class="precoNormalNota">a partir de 6 peças · preço normal a partir de ${brl(aPartir)}</span>` +
+    return `<p class="preco">Atacado: ${atacado.faixas.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin).join(" · ")}` +
+      `<span class="precoNormalNota">preço normal a partir de ${brl(aPartir)} · pode misturar peças e cores</span>` +
       notaParcelamentoHtml() + `</p>`;
   const cupom = cupomGeralPara(p);
   if(!cupom) return `<p class="preco">a partir de ${brl(aPartir)}${notaParcelamentoHtml()}</p>`;
@@ -1720,23 +1739,38 @@ async function enviarAvaliacao(){
 
 /* ===== Sacolinha, atacado, favoritos, vale-presente e próxima vaga ===== */
 /* === SACOLINHA-PURA-INICIO === */
+function faixasDoItem(it){
+  if(Array.isArray(it.faixasAtacado) && it.faixasAtacado.length)
+    return it.faixasAtacado.filter(f=>f && Number(f.precoCada)>0)
+      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada)}))
+      .sort((a,b)=>a.qtdMin-b.qtdMin);
+  if(it.atacadoAtivo && Number(it.precoAtacado)>0)
+    return [{qtdMin:6, precoCada:Number(it.precoAtacado)}];
+  return [];
+}
 function calcularSacolinha(itens){
   const lista = Array.isArray(itens) ? itens : [];
   const qtdAtacado = lista.reduce((soma,it)=>
-    soma + ((it.atacadoAtivo && Number(it.precoAtacado)>0) ? (Number(it.qtd)||0) : 0), 0);
-  const atacadoAplicado = qtdAtacado >= 6;
+    soma + (faixasDoItem(it).length ? (Number(it.qtd)||0) : 0), 0);
   const calculados = lista.map(it=>{
     const qtd = Number(it.qtd) || 0;
-    const usaAtacado = atacadoAplicado && !!it.atacadoAtivo && Number(it.precoAtacado)>0;
-    const precoAplicado = usaAtacado ? Number(it.precoAtacado) : (Number(it.precoUnitario)||0);
-    return {...it, qtd, usaAtacado, precoAplicado,
+    const faixas = faixasDoItem(it);
+    const faixaAplicada = faixas.filter(f=>qtdAtacado>=f.qtdMin).pop() || null;
+    const usaAtacado = !!faixaAplicada;
+    const precoAplicado = usaAtacado ? faixaAplicada.precoCada : (Number(it.precoUnitario)||0);
+    return {...it, qtd, faixasAtacado:faixas, faixaAplicada, usaAtacado, precoAplicado,
       totalItem: Math.round(precoAplicado*qtd*100)/100};
   });
+  const limites = [...new Set(calculados.flatMap(it=>
+    (it.faixasAtacado||[]).map(f=>f.qtdMin)))].sort((a,b)=>a-b);
+  const proximaFaixa = limites.find(q=>qtdAtacado<q) || null;
+  const atacadoAplicado = calculados.some(it=>it.usaAtacado);
   return {
     itens: calculados,
     subtotal: Math.round(calculados.reduce((soma,it)=>soma+it.totalItem,0)*100)/100,
-    qtdAtacado, atacadoAplicado,
-    faltam: Math.max(0, 6 - qtdAtacado),
+    qtdAtacado, atacadoAplicado, proximaFaixa,
+    primeiraFaixa: limites[0] || null,
+    faltam: proximaFaixa ? proximaFaixa - qtdAtacado : 0,
     totalItens: calculados.reduce((soma,it)=>soma+it.qtd,0)
   };
 }
@@ -1752,18 +1786,150 @@ function descontoValeAplicado(restante, valorVale){
 /* === SACOLINHA-PURA-FIM === */
 
 function atacadoDaPeca(p){
-  const a = detalhesDaPeca(p).atacado;
-  return (a && a.ativo && Number(a.preco)>0) ? {ativo:true, preco:Number(a.preco)} : null;
+  const d = detalhesDaPeca(p);
+  if(Array.isArray(d.faixasAtacado) && d.faixasAtacado.length){
+    const faixas = d.faixasAtacado.filter(f=>f && Number(f.precoCada)>0)
+      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada)}))
+      .sort((a,b)=>a.qtdMin-b.qtdMin);
+    if(faixas.length) return {ativo:true, cadastro:!!d.atacadoCadastro,
+      preco:faixas[0].precoCada, faixas};
+  }
+  const a = d.atacado;
+  return (a && a.ativo && Number(a.preco)>0)
+    ? {ativo:true, preco:Number(a.preco), faixas:[{qtdMin:6, precoCada:Number(a.preco)}]} : null;
+}
+function prazoEncomendaAtacado(p){
+  const d = detalhesDaPeca(p);
+  if(d.prazoEncomenda!=null && d.prazoEncomenda!=="") return Number(d.prazoEncomenda)||0;
+  return prazoGeral(p) || 0;
+}
+function atacadoBoxHtml(p, i){
+  const atacado = atacadoDaPeca(p);
+  const porCor = estoquePorCorDaPeca(p);
+  const cores = coresDaPeca(p);
+  const prazo = prazoEncomendaAtacado(p);
+  const estoqueHtmlBox = porCor.length
+    ? `<p><strong>Comprar do estoque</strong> — quantas de cada cor você quer?</p>` +
+      porCor.map(c=>`<div class="linhaCorAtacado">
+        <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${hexSeguro(c.hex)};border:1.5px solid #d8c6f0;vertical-align:-2px;margin-right:5px"></span><strong>${esc(c.nome)}</strong> — ${c.estoque} em estoque</span>
+        <label>Quantidade<input type="number" class="qtdEstoqueCor-${i}" data-cor="${esc(c.nome)}" data-estoque="${c.estoque}" min="0" max="${c.estoque}" value="0" inputmode="numeric" ${c.estoque===0?"disabled":""}></label>
+      </div>`).join("")
+    : (estoqueDaPeca(p)!==null
+      ? `<p><strong>Comprar do estoque</strong> — ${estoqueDaPeca(p)} em estoque no total.</p>
+         <div class="linhaQtdCor">
+           <label>Quantidade do estoque<input type="number" id="qtdEstoqueTotal-${i}" min="0" max="${estoqueDaPeca(p)}" value="0" inputmode="numeric"></label>
+           <label>Cor do estoque (digite)<input type="text" id="corEstoqueTotal-${i}" placeholder="Ex.: branca"></label>
+         </div>`
+      : `<p><strong>Comprar do estoque:</strong> chama no WhatsApp para confirmar as cores prontas, ou encomenda aqui embaixo.</p>`);
+  return `<p class="atacadoInfo"><strong>Preços do atacado</strong> (cada peça, misturando peças e cores, do estoque e de encomenda, na sacolinha):<br>${atacado.faixas.map(f=>"a partir de "+f.qtdMin+" peças: <strong>"+brl(f.precoCada)+" cada</strong>").join("<br>")}<br>Abaixo de ${atacado.faixas[0].qtdMin} peças de atacado, vale o preço normal.</p>
+    ${estoqueHtmlBox}
+    <p><strong>Encomendar no atacado</strong> — se a cor não estiver em estoque, ou você quiser mais peças, encomenda aqui${prazo ? " (prazo de " + textoPrazo(prazo) + ")" : ""}. Pode misturar: parte do estoque e parte de encomenda no mesmo pedido.</p>
+    <div id="linhasEncomenda-${i}">${linhaEncomendaAtacadoHtml(p,i)}</div>
+    <button type="button" class="btnOutraCor" onclick="adicionarLinhaEncomenda(${i})">+ Encomendar outra cor</button>
+    <button type="button" class="botaoSacolinha" onclick="adicionarAtacadoSacolinha(${i})">Adicionar à sacolinha</button>`;
+}
+function linhaEncomendaAtacadoHtml(p, i){
+  const cores = coresDaPeca(p);
+  return `<div class="linhaEncomendaAtacado">
+    <label>Cor da encomenda<select class="corEncomendaSel-${i}">
+      <option value="">Escolhe a cor</option>
+      ${cores.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")}
+      <option value="__outra">Outra cor (digitar)</option>
+    </select></label>
+    <label>Outra cor (digite)<input type="text" class="corEncomendaTexto-${i}" placeholder="Ex.: verde-musgo"></label>
+    <label>Quantidade<input type="number" class="qtdEncomenda-${i}" min="0" value="0" inputmode="numeric"></label>
+  </div>`;
+}
+function adicionarLinhaEncomenda(i){
+  const p = window._pecasVisiveis[i]; if(!p) return;
+  document.getElementById("linhasEncomenda-"+i)
+    .insertAdjacentHTML("beforeend", linhaEncomendaAtacadoHtml(p,i));
+}
+function adicionarAtacadoSacolinha(i){
+  const p = window._pecasVisiveis[i]; if(!p) return;
+  const atacado = atacadoDaPeca(p); if(!atacado) return;
+  const escolha = escolhaAtual(i);
+  const opcao = [escolha.rotulo, escolha.rotuloFaixa].filter(Boolean).join(" · ");
+  const foto = fotosDaPeca(p)[0] || "";
+  const linhas = [];
+  document.querySelectorAll(".qtdEstoqueCor-"+i).forEach(campo=>{
+    const qtd = Math.max(0, Math.floor(Number(campo.value)||0));
+    if(qtd>0) linhas.push({tipo:"estoque", cor:campo.dataset.cor, qtd,
+      estoqueCor:Number(campo.dataset.estoque)});
+  });
+  const campoTotal = document.getElementById("qtdEstoqueTotal-"+i);
+  if(campoTotal && Number(campoTotal.value)>0){
+    linhas.push({tipo:"estoque", qtd:Math.floor(Number(campoTotal.value)),
+      cor:((document.getElementById("corEstoqueTotal-"+i)||{}).value||"").trim(),
+      estoqueCor:estoqueDaPeca(p)});
+  }
+  const sels = document.querySelectorAll(".corEncomendaSel-"+i);
+  const textos = document.querySelectorAll(".corEncomendaTexto-"+i);
+  const qtds = document.querySelectorAll(".qtdEncomenda-"+i);
+  qtds.forEach((campo,idx)=>{
+    const qtd = Math.max(0, Math.floor(Number(campo.value)||0));
+    if(qtd<=0) return;
+    const sel = sels[idx] ? sels[idx].value : "";
+    const cor = (sel && sel!=="__outra") ? sel : ((textos[idx]||{}).value||"").trim();
+    linhas.push({tipo:"encomenda", cor, qtd, estoqueCor:null});
+  });
+  if(!linhas.length){
+    alert("Coloca a quantidade de pelo menos uma cor, do estoque ou da encomenda."); return;
+  }
+  if(linhas.some(l=>l.tipo==="encomenda" && !l.cor)){
+    alert("Escolhe ou digita a cor da encomenda."); return;
+  }
+  for(const l of linhas){
+    if(l.tipo!=="estoque" || l.estoqueCor==null) continue;
+    const jaNaSacolinha = SACOLINHA
+      .filter(it=>it.nome===p.nome && it.tipoAtacado==="estoque" &&
+        (it.corEscolhida||"").toLowerCase()===String(l.cor||"").toLowerCase())
+      .reduce((soma,it)=>soma+(Number(it.qtd)||0),0);
+    if(jaNaSacolinha + l.qtd > l.estoqueCor){
+      alert("Da cor " + (l.cor||"escolhida") + " só tem " + l.estoqueCor +
+        " em estoque. Ajusta a quantidade ou encomenda o restante."); return;
+    }
+  }
+  linhas.forEach(l=>{
+    const chaveItem = [chavePeca(p), opcao, l.tipo, String(l.cor||"").toLowerCase()].join("|");
+    const existente = SACOLINHA.find(it=>it.chaveItem===chaveItem);
+    if(existente){ existente.qtd = (Number(existente.qtd)||0) + l.qtd; return; }
+    SACOLINHA.push({
+      chaveItem, pecaId: p.id!=null ? p.id : null, nome: p.nome,
+      categoria: p.categoria || "", secao: "atacado", opcao,
+      corEscolhida: l.cor || "", corDigitada: "", qtd: l.qtd,
+      tipoAtacado: l.tipo, estoqueCor: l.estoqueCor,
+      precoUnitario: escolha.precoCada!=null ? escolha.precoCada : escolha.preco,
+      atacadoAtivo: true, precoAtacado: atacado.preco, faixasAtacado: atacado.faixas,
+      estoque: estoqueDaPeca(p), foto,
+      prazo: l.tipo==="encomenda" ? prazoEncomendaAtacado(p) : 0
+    });
+  });
+  salvarSacolinha();
+  atualizarFaixaInfo();
+  const calc = calcularSacolinha(SACOLINHA);
+  const feedback = document.getElementById("feedbackSacolinha-"+i);
+  if(feedback){
+    feedback.textContent = "Adicionado à sacolinha: " +
+      linhas.map(l=>l.qtd+" "+(l.cor||"")+" ("+(l.tipo==="estoque"?"estoque":"encomenda")+")").join(", ") +
+      ". " + textoProgressoAtacado(calc) +
+      " Abra a Sacolinha no menu para finalizar tudo junto.";
+  }
 }
 function textoProgressoAtacado(calc){
   if(!calc.qtdAtacado) return "";
-  if(calc.atacadoAplicado)
+  if(calc.atacadoAplicado){
     return "Preço de atacado aplicado: você já tem " + calc.qtdAtacado +
-      " peças de atacado na sacolinha.";
-  return "Você tem " + calc.qtdAtacado + " de 6 peças de atacado — faltam " + calc.faltam +
+      " peças de atacado na sacolinha." +
+      (calc.proximaFaixa ? " Com " + calc.proximaFaixa +
+        " peças, entra a faixa seguinte de preço de cada peça." : "");
+  }
+  const alvo = calc.proximaFaixa || calc.primeiraFaixa;
+  return "Você tem " + calc.qtdAtacado + " de " + alvo + " peças de atacado — faltam " + calc.faltam +
     (calc.faltam===1 ? " peça" : " peças") +
-    " para o preço de atacado. Abaixo de 6, vale o preço normal.";
+    " para o preço de atacado. Abaixo de " + alvo + ", vale o preço normal.";
 }
+const TEXTO_ATACADO_PADRAO = "Atacado: você pode misturar peças e cores, e o preço de cada peça muda conforme a quantidade total na sacolinha.\nAs cores em estoque são as que estão prontas. Se a cor que você quer não estiver em estoque, você pode encomendar no atacado também — o atacado não é só pronta entrega, é encomenda também. Dá para levar parte do estoque e encomendar o restante no mesmo pedido.";
 function proximaVagaTexto(){
   const iso = primeiraDataLivre(0);
   const data = new Date(iso + "T12:00:00")
@@ -1778,8 +1944,7 @@ function atualizarFaixaInfo(){
     html = esc(proximaVagaTexto());
   } else if(secaoAtual==="atacado"){
     const calc = calcularSacolinha(SACOLINHA);
-    html = "Atacado a partir de 6 peças, podendo misturar peças e cores: " +
-      "o preço de atacado entra sozinho na sacolinha." +
+    html = esc(CONFIG_LOJA.textoAtacado || TEXTO_ATACADO_PADRAO).replace(/\n/g,"<br>") +
       (calc.qtdAtacado ? "<br>" + esc(textoProgressoAtacado(calc)) : "");
   }
   faixa.innerHTML = html ? `<div class="faixaInfoCaixa">${html}</div>` : "";
@@ -1894,6 +2059,7 @@ function adicionarSacolinha(i){
       corEscolhida: cor ? cor.nome : "", corDigitada, qtd: unidades,
       precoUnitario: escolha.precoCada!=null ? escolha.precoCada : escolha.preco,
       atacadoAtivo: !!atacado, precoAtacado: atacado ? atacado.preco : null,
+      faixasAtacado: atacado ? atacado.faixas : [],
       estoque, foto, prazo: escolha.prazo || 0
     });
   }
@@ -1927,7 +2093,9 @@ function definirQtdSacolinha(idx, valor){
   const item = SACOLINHA[idx];
   if(!item) return;
   let qtd = Math.max(1, Math.floor(Number(valor) || 1));
-  if(item.estoque!==null && item.estoque!==undefined){
+  if(item.tipoAtacado==="estoque" && item.estoqueCor!==null && item.estoqueCor!==undefined){
+    qtd = Math.min(qtd, Math.max(1, Number(item.estoqueCor)));
+  } else if(item.tipoAtacado!=="encomenda" && item.estoque!==null && item.estoque!==undefined){
     const outras = qtdNaSacolinhaDaPeca(item.nome, idx);
     qtd = Math.min(qtd, Math.max(1, Number(item.estoque) - outras));
   }
@@ -1979,20 +2147,22 @@ function mostrarSacolinha(){
         ? "Cor: " + esc(it.corDigitada || it.corEscolhida) : "";
     const precoHtml = it.usaAtacado
       ? `<s>${brl(it.precoUnitario)}</s> <strong>${brl(it.precoAplicado)} cada</strong>
-         <span class="categoria">preço de atacado</span>`
+         <span class="categoria">atacado a partir de ${it.faixaAplicada.qtdMin} peças</span>`
       : `<strong>${brl(it.precoAplicado)} cada</strong>` +
-        (it.atacadoAtivo ? ` <span class="precoNormalNota">preço de atacado: ${brl(it.precoAtacado)} cada a partir de 6 peças</span>` : "");
+        ((it.faixasAtacado||[]).length ? ` <span class="precoNormalNota">no atacado: ${it.faixasAtacado.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin).join(" · ")}</span>` : "");
     return `<div class="itemSacolinha">
       ${it.foto ? `<img src="${esc(it.foto)}" alt="${esc(it.nome)}">` : ""}
       <div class="dadosItem">
         <strong>${esc(it.nome)}</strong>
         ${it.opcao ? `<p>${esc(it.opcao)}</p>` : ""}
         ${corTexto ? `<p>${corTexto}</p>` : ""}
+        ${it.tipoAtacado ? `<p><span class="rotuloTipoAtacado">${it.tipoAtacado==="estoque" ? "Do estoque" : "Encomenda no atacado" + (it.prazo ? " · " + textoPrazo(it.prazo) : "")}</span></p>` : ""}
         <p>${precoHtml}</p>
-        ${it.estoque!==null && it.estoque!==undefined ? `<p class="toque">${esc(it.estoque)} em estoque</p>` : ""}
+        ${it.tipoAtacado==="estoque" && it.estoqueCor!==null && it.estoqueCor!==undefined ? `<p class="toque">${esc(it.estoqueCor)} em estoque nesta cor</p>`
+          : it.tipoAtacado!=="encomenda" && it.estoque!==null && it.estoque!==undefined ? `<p class="toque">${esc(it.estoque)} em estoque</p>` : ""}
         <div class="controlesQtd">
           <button type="button" onclick="alterarQtdSacolinha(${idx},-1)" aria-label="Diminuir quantidade">−</button>
-          <input type="number" min="1" ${it.estoque ? `max="${esc(it.estoque)}"` : ""} value="${it.qtd}"
+          <input type="number" min="1" ${it.tipoAtacado==="estoque" && it.estoqueCor ? `max="${esc(it.estoqueCor)}"` : it.tipoAtacado!=="encomenda" && it.estoque ? `max="${esc(it.estoque)}"` : ""} value="${it.qtd}"
             onchange="definirQtdSacolinha(${idx},this.value)" aria-label="Quantidade">
           <button type="button" onclick="alterarQtdSacolinha(${idx},1)" aria-label="Aumentar quantidade">+</button>
           <span class="totalSacolinha">${brl(it.totalItem)}</span>
@@ -2233,10 +2403,12 @@ function finalizarSacolinha(){
     return "- " + it.nome +
       (it.opcao ? " (" + it.opcao + ")" : "") +
       (cor ? " — cor: " + cor : "") +
+      (it.tipoAtacado ? " — " + (it.tipoAtacado==="estoque" ? "do estoque"
+        : "encomenda no atacado" + (it.prazo ? " (prazo de " + textoPrazo(it.prazo) + ")" : "")) : "") +
       (it.corDigitada && it.corEscolhida && it.corDigitada!==it.corEscolhida
         ? " (cor escolhida no site: " + it.corEscolhida + ")" : "") +
       " — " + it.qtd + " × " + brl(it.precoAplicado) + " = " + brl(it.totalItem) +
-      (it.usaAtacado ? " (preço de atacado)" : "");
+      (it.usaAtacado ? " (atacado a partir de " + it.faixaAplicada.qtdMin + " peças)" : "");
   }).join("\n");
   const texto = "Oi, Amor em Crochê! Meu nome é " + nome +
     " e quero finalizar minha sacolinha:\n\n" + linhasItens + "\n\n" +
@@ -2253,6 +2425,7 @@ function finalizarSacolinha(){
     registrarPedido({
       peca_nome: it.nome,
       tamanho: [it.opcao, it.qtd + " un.", cor ? "cor " + cor : "",
+        it.tipoAtacado ? (it.tipoAtacado==="estoque" ? "estoque" : "encomenda") : "",
         it.usaAtacado ? "atacado" : "", "retirada " + periodo, rotuloForma]
         .filter(Boolean).join(" · "),
       valor: t.calc.subtotal>0
