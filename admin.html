@@ -20,15 +20,9 @@
 <main>
   <h1>Painel da Amor em Crochê 💜</h1>
 
-  <section class="cartao" id="login">
-    <h2>Entrar</h2>
-    <label>E-mail<input id="email" type="email" value="amoremcrocheslz@gmail.com"></label>
-    <label>Senha<input id="senha" type="password"></label>
-    <button onclick="entrar()">Entrar no painel</button>
-    <p id="msgLogin"></p>
-  </section>
+  
 
-  <section class="cartao" id="cadastro" hidden>
+  <section class="cartao" id="cadastro">
     <h2>Cadastrar peça</h2>
     <label>Nome da peça<input id="nome" placeholder="Ex.: Vestido Dourado"></label>
     <label>Seção
@@ -51,7 +45,7 @@
     <ul id="lista"></ul>
   </section>
 
-  <section class="cartao" id="pedidos" hidden>
+  <section class="cartao" id="pedidos">
     <h2>Pedidos</h2>
     <div id="listaPedidos"></div>
   </section>
@@ -63,12 +57,6 @@ const sb = supabase.createClient(window.LOJA.supabaseUrl, window.LOJA.supabaseAn
 const $ = id => document.getElementById(id);
 const preco = id => { const v = $(id).value.replace(".","").replace(",","."); return v ? parseFloat(v) : null; };
 
-async function entrar(){
-  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
-  if(error){ $("msgLogin").textContent = "Não consegui entrar. Confere o e-mail e a senha 💜"; return; }
-  $("login").hidden = true; $("cadastro").hidden = false; $("pedidos").hidden = false;
-  listar(); listarPedidos();
-}
 
 async function salvar(){
   const nome = $("nome").value.trim();
@@ -119,6 +107,7 @@ async function listarPedidos(){
 async function status(id, s){
   await sb.from("pedidos").update({status:s}).eq("id", id); listarPedidos();
 }
+listar(); listarPedidos();
 </script>
 </body>
 </html>
