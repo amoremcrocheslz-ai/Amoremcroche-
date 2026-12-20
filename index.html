@@ -971,6 +971,20 @@ function regrasFidelidade(){
 function regraCupomCompra(){
   return configJson("cupomRegra", {compra:3, pct:10, diasUteis:5});
 }
+function regraAniversario(){
+  return configJson("aniversario", {ativo:true, pct:15});
+}
+function ehMesAniversario(nascimento, hoje){
+  if(!nascimento) return false;
+  const partes = String(nascimento).slice(0,10).split("-");
+  if(partes.length!==3) return false;
+  const mesNasc = Number(partes[1]);
+  return mesNasc>=1 && mesNasc<=12 && mesNasc === (hoje||new Date()).getMonth()+1;
+}
+function fimDoMes(hoje){
+  const d = hoje||new Date();
+  return new Date(d.getFullYear(), d.getMonth()+1, 0, 23, 59, 59);
+}
 function estoqueDaPeca(p){
   const e = detalhesDaPeca(p).estoque;
   return (e==null || e==="") ? null : Number(e);
@@ -1158,7 +1172,7 @@ function copiarPixCodigo(i){
 async function buscarCliente(nome){
   const chave = chaveNomeLoja(nome);
   const cab = { apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey };
-  let compras = 0, selos = 0, cuponsCliente = [], meusPedidos = [], meusParcelados = [];
+  let compras = 0, selos = 0, cuponsCliente = [], meusPedidos = [], meusParcelados = [], cadastro = null;
   try{
     const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pedidos?select=*&order=criado_em.desc", {headers:cab});
     const pedidos = await r.json();
@@ -1180,12 +1194,36 @@ async function buscarCliente(nome){
     if(Array.isArray(ccs)) cuponsCliente = ccs.filter(c=>!c.usado && (!c.expira_em || new Date(c.expira_em)>new Date()));
   }catch(e){}
   try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/clientes_cadastro?select=*&nome_normalizado=eq." +
+      encodeURIComponent(chave), {headers:cab});
+    const cad = await r.json();
+    if(Array.isArray(cad) && cad[0]) cadastro = cad[0];
+  }catch(e){}
+  // Cupom de aniversário: no mês do aniversário, libera e guarda em cupons_clientes
+  const regraAniv = regraAniversario();
+  if(cadastro && regraAniv.ativo && ehMesAniversario(cadastro.nascimento)){
+    const codigoAniv = "ANIVERSARIO" + Number(regraAniv.pct);
+    const jaTem = cuponsCliente.some(c=>String(c.codigo).toUpperCase()===codigoAniv);
+    if(!jaTem){
+      const novo = {nome_normalizado:chave, codigo:codigoAniv,
+        desconto_pct:Number(regraAniv.pct), expira_em:fimDoMes().toISOString(), usado:false};
+      cuponsCliente.push(novo);
+      try{
+        fetch(window.LOJA.supabaseUrl + "/rest/v1/cupons_clientes", {
+          method:"POST",
+          headers:{...cab, "Content-Type":"application/json", Prefer:"return=minimal"},
+          body: JSON.stringify(novo), keepalive:true
+        }).catch(()=>{});
+      }catch(e){}
+    }
+  }
+  try{
     const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/parcelados?select=*&nome_normalizado=eq." +
       encodeURIComponent(chave) + "&order=criado_em.desc", {headers:cab});
     const pars = await r.json();
     if(Array.isArray(pars)) meusParcelados = pars;
   }catch(e){}
-  return {compras, selos, cuponsCliente, meusPedidos, meusParcelados};
+  return {compras, selos, cuponsCliente, meusPedidos, meusParcelados, cadastro};
 }
 function descontoFidelidade(selos){
   const r = regrasFidelidade();
@@ -1355,14 +1393,88 @@ function mostrarFidelidade(){
   document.getElementById("areaCliente").innerHTML = `
     <div class="infoBox"><h3>Minha conta 💜</h3>
     <p>Aqui você vê o andamento dos seus pedidos, suas parcelas, seu cartão fidelidade e seus cupons.</p>
-    <label>Nome e sobrenome<input type="text" id="nomeFidelidade" placeholder="Ex.: Maria Silva" value="${esc(nomeSalvo())}"></label>
-    <button type="button" class="copiarPix" onclick="consultarFidelidade()">Ver minha conta</button>
+    <h3>Meu cadastro 🎂</h3>
+    <p>Preenche seu cadastro para ganhar <strong>cupom de desconto no mês do seu aniversário</strong>
+      e receber nossas promoções no WhatsApp 💜</p>
+    <label>Nome completo<input type="text" id="cadNome" placeholder="Ex.: Maria Silva" autocomplete="name" value="${esc(nomeSalvo())}"></label>
+    <label>WhatsApp (com DDD)<input type="tel" id="cadWhats" placeholder="Ex.: (98) 99999-9999" autocomplete="tel" value="${esc(whatsSalvo())}"></label>
+    <label>Data de nascimento<input type="date" id="cadNascimento"></label>
+    <label>Tamanho que você usa (opcional)
+      <select id="cadTamanho"><option value="">Prefiro não dizer</option>
+      <option>PP</option><option>P</option><option>M</option><option>G</option><option>GG</option></select></label>
+    <label>Cores favoritas (opcional)<input type="text" id="cadCores" placeholder="Ex.: lilás, rosa, azul"></label>
+    <label style="font-weight:400"><input type="checkbox" id="cadPromocoes" style="width:auto">
+      Aceito receber promoções e novidades no meu WhatsApp</label>
+    <p class="ajudaNome">Seus dados ficam só com a Amor em Crochê, para cuidar das suas compras,
+      do seu cupom de aniversário e das promoções que você aceitar. Nada de spam 💜</p>
+    <button type="button" class="copiarPix" onclick="salvarCadastroCliente()">Salvar meu cadastro</button>
+    <p id="msgCadastro"></p>
+    <h3>Minhas compras e meu cartão 💜</h3>
+    <input type="hidden" id="nomeFidelidade" value="${esc(nomeSalvo())}">
+    <p>Olá, <strong>${esc(nomeSalvo())}</strong> 💜 Suas informações já estão aqui.</p>
     <div id="resultadoFidelidade"></div>
     <p class="ajudaNome">A cada compra concluída, a Amor em Crochê marca um coração no seu cartão.
       Com ${r.selos1} selos, a compra seguinte tem ${r.pct1}% de desconto.
       Com ${r.selos2} selos, ${r.pct2}% de desconto.
       E na sua ${regra.compra}ª compra, um cupom de ${regra.pct}% válido por ${regra.diasUteis} dias úteis 💜</p>
     </div>`;
+  carregarCadastroCliente();
+  if(nomeSalvo().split(" ").filter(Boolean).length>=2) consultarFidelidade();
+}
+async function carregarCadastroCliente(){
+  const nome = nomeSalvo();
+  if(nome.split(" ").filter(Boolean).length<2) return;
+  try{
+    const cab = { apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey };
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/clientes_cadastro?select=*&nome_normalizado=eq." +
+      encodeURIComponent(chaveNomeLoja(nome)), {headers:cab});
+    const cad = await r.json();
+    if(!Array.isArray(cad) || !cad[0]) return;
+    const c = cad[0];
+    if(document.getElementById("cadNome")) document.getElementById("cadNome").value = c.nome||nome;
+    if(document.getElementById("cadWhats")) document.getElementById("cadWhats").value = c.whatsapp||"";
+    if(document.getElementById("cadNascimento")) document.getElementById("cadNascimento").value = String(c.nascimento||"").slice(0,10);
+    if(document.getElementById("cadTamanho")) document.getElementById("cadTamanho").value = c.tamanho||"";
+    if(document.getElementById("cadCores")) document.getElementById("cadCores").value = c.cores_favoritas||"";
+    if(document.getElementById("cadPromocoes")) document.getElementById("cadPromocoes").checked = !!c.aceita_promocoes;
+  }catch(e){}
+}
+async function salvarCadastroCliente(){
+  const nome = document.getElementById("cadNome").value.trim().replace(/\s+/g," ");
+  const whats = document.getElementById("cadWhats").value.trim();
+  const nascimento = document.getElementById("cadNascimento").value;
+  const msg = document.getElementById("msgCadastro");
+  if(nome.split(" ").filter(Boolean).length<2){ alert("Coloca seu nome completo 💜"); return; }
+  if(whats.replace(/\D/g,"").length<10){ alert("Coloca seu WhatsApp com DDD 💜"); return; }
+  const registro = {
+    nome_normalizado: chaveNomeLoja(nome), nome, whatsapp: whats,
+    nascimento: nascimento || null,
+    tamanho: document.getElementById("cadTamanho").value || null,
+    cores_favoritas: document.getElementById("cadCores").value.trim() || null,
+    aceita_promocoes: document.getElementById("cadPromocoes").checked,
+    atualizado_em: new Date().toISOString()
+  };
+  try{
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/clientes_cadastro", {
+      method:"POST",
+      headers:{ apikey: window.LOJA.supabaseAnonKey,
+        Authorization: "Bearer " + window.LOJA.supabaseAnonKey,
+        "Content-Type":"application/json",
+        Prefer:"resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(registro)
+    });
+    if(!r.ok) throw new Error("falhou");
+    salvarIdentidade(nome, whats);
+    const regraAniv = regraAniversario();
+    msg.textContent = (regraAniv.ativo && ehMesAniversario(nascimento))
+      ? "Cadastro salvo 💜 E olha: é o mês do seu aniversário! Seu cupom de " + regraAniv.pct +
+        "% já está liberado aqui na sua conta 🎂"
+      : "Cadastro salvo 💜 No mês do seu aniversário, seu cupom de desconto aparece aqui.";
+    document.getElementById("nomeFidelidade").value = nome;
+    consultarFidelidade();
+  }catch(e){
+    msg.textContent = "Não consegui salvar agora. Tenta de novo daqui a pouquinho 💜";
+  }
 }
 async function consultarFidelidade(){
   const nome = document.getElementById("nomeFidelidade").value.trim().replace(/\s+/g," ");
@@ -1383,6 +1495,10 @@ async function consultarFidelidade(){
   const cupons = cliente.cuponsCliente.map(c=>
     `<p>🎟️ Cupom <strong>${esc(c.codigo)}</strong> — ${esc(c.desconto_pct)}% off` +
     (c.expira_em ? ", válido até " + new Date(c.expira_em).toLocaleDateString("pt-BR") : "") + `</p>`).join("");
+  const regraAniv = regraAniversario();
+  const cupomAniversario = (cliente.cadastro && regraAniv.ativo && ehMesAniversario(cliente.cadastro.nascimento))
+    ? `<p>🎂 <strong>Feliz aniversário!</strong> Seu cupom de ${regraAniv.pct}% deste mês já está
+       liberado e entra sozinho na sua compra. Aproveita 💜</p>` : "";
   const cupomCompra = cliente.compras + 1 === Number(regra.compra)
     ? `<p>🎟️ Sua próxima é a ${regra.compra}ª compra: cupom de ${regra.pct}% liberado, válido por ${regra.diasUteis} dias úteis!</p>` : "";
   salvarIdentidade(nome);
@@ -1408,7 +1524,7 @@ async function consultarFidelidade(){
       <strong>${esc(nome)}</strong>
       <div class="coracoes">${coracoes}</div>
       <p>${cliente.selos} ${cliente.selos===1?"selo":"selos"} · ${cliente.compras} ${cliente.compras===1?"compra":"compras"} com a gente</p>
-      <p>${falta}</p>${cupons}${cupomCompra}
+      <p>${falta}</p>${cupomAniversario}${cupons}${cupomCompra}
     </div>`;
 }
 function mostrarInformacoes(){
