@@ -30,7 +30,7 @@ window.PECAS_EXEMPLO = [
     nome: "Vestido Dourado",
     secao: "sob-encomenda",
     descricao: "Feito sob medida, com elástico nas costas.",
-    foto: "vestido-dourado.jpg",
+    foto: "image.jpeg",
     tamanhos: { PP: 265.00, P: 295.00, M: 350.00, G: 395.00 }
   }
 ];
