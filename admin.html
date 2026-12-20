@@ -8,19 +8,39 @@
   :root{--lilas:#b388d9;--lilas-escuro:#7b4fa6;--fundo:#faf5ff;--texto:#3d2b52}
   body{margin:0;font-family:system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
   main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
-  h1{color:var(--lilas-escuro)} .cartao{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 10px rgba(123,79,166,.15)}
+  h1{color:var(--lilas-escuro)}
+  .cartao{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 10px rgba(123,79,166,.15)}
   label{display:block;margin-top:12px;font-weight:600}
-  input,select,textarea{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;font-size:16px;margin-top:4px;box-sizing:border-box}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;font-size:16px;margin-top:4px;box-sizing:border-box;background:#fff}
   button{background:var(--lilas);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
-  .status{display:flex;gap:8px;flex-wrap:wrap} .status button{background:#efe4fb;color:var(--lilas-escuro);padding:10px 14px}
-  li{margin:8px 0}
+  .status{display:flex;gap:8px;flex-wrap:wrap}
+  .status button{background:#efe4fb;color:var(--lilas-escuro);padding:10px 14px}
+  li{margin:10px 0}
+  li button{padding:8px 14px;margin:4px 4px 0 0;font-size:14px}
+  .ajuda{font-weight:400;font-size:14px;color:#6b5583}
+  .linhaTamanhos{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .marcador{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+  .marcador input{width:auto;margin-top:5px;transform:scale(1.4)}
+  /* Calendário da agenda: branquinho com lilás */
+  .calendario{background:#fff;border:2px solid #e6d7f7;border-radius:16px;padding:14px}
+  .calTopo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .calTopo strong{color:var(--lilas-escuro);font-size:18px;text-transform:capitalize;text-align:center}
+  .calTopo button{margin:0;padding:10px 16px;background:#efe4fb;color:var(--lilas-escuro);font-size:18px}
+  .calSemana,.calDias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+  .calSemana span{text-align:center;font-size:13px;font-weight:700;color:var(--lilas-escuro)}
+  .calDias button{margin:0;padding:0;height:44px;border-radius:12px;background:#fff;color:var(--texto);
+    border:1.5px solid #e6d7f7;font-size:16px;font-weight:600}
+  .calDias button.hoje{border-color:var(--lilas-escuro);border-width:2.5px}
+  .calDias button.fechado{background:var(--lilas-escuro);color:#fff;border-color:var(--lilas-escuro)}
+  .calDias button.passado{opacity:.35}
+  .calDias .vazioDia{height:44px}
+  .legenda{font-size:14px;margin-top:12px}
+  .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
 </style>
 </head>
 <body>
 <main>
   <h1>Painel da Amor em Crochê 💜</h1>
-
-  
 
   <section class="cartao" id="cadastro">
     <h2>Cadastrar peça</h2>
@@ -32,14 +52,55 @@
         <option value="sob-encomenda" selected>Sob encomenda</option>
       </select>
     </label>
+    <label>Categoria
+      <select id="categoria">
+        <option value="">Escolhe a categoria</option>
+        <option>Roupa</option>
+        <option>Biquíni</option>
+        <option>Moda praia</option>
+        <option>Moda casa</option>
+        <option>Tapete</option>
+        <option>Sousplat</option>
+        <option>Kit de banheiro</option>
+        <option>Porta-copo</option>
+        <option>Chaveiro</option>
+        <option>Peças de luxo</option>
+        <option>Lembrancinha</option>
+        <option>Outro</option>
+      </select>
+    </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
-    <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)<input id="foto" type="file" accept="image/*" multiple></label>
-    <label>Prazo para ficar pronta (dias)<input id="prazo" inputmode="numeric" placeholder="Ex.: 3"></label>
-    <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
-    <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
-    <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
-    <label>Preço G (R$)<input id="precoG" inputmode="decimal" placeholder="395"></label>
-    <label>Preço GG (R$)<input id="precoGG" inputmode="decimal"></label>
+    <label>Medida <span class="ajuda">(tapete, sousplat, porta-copo...)</span>
+      <input id="medida" placeholder="Ex.: 1,20 m x 0,80 m ou 38 cm de diâmetro"></label>
+    <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)
+      <input id="foto" type="file" accept="image/*" multiple></label>
+
+    <label>Opções e quantidades <span class="ajuda">— uma por linha, assim: nome | preço | prazo em dias</span>
+      <textarea id="opcoes" rows="4" placeholder="Kit com 2 | 60 | 1&#10;Kit com 4 | 120 | 2&#10;Kit com 6 | 180 | 3&#10;Kit com 10 | 300 | 5"></textarea>
+    </label>
+    <p class="ajuda">Serve para kit de sousplat, kit de banheiro, porta-copo e chaveiro.
+      Exemplos de chaveiro: “Flor com pérola | 15 | 1”, “Flor sem pérola | 15 | 1”,
+      “Coração com pérola | 15 | 1”, “Personalizado com etiqueta de acrílico | 25 | 3”.
+      Se preencher as opções, a cliente escolhe uma delas no site.</p>
+    <label class="marcador"><input type="checkbox" id="personalizado">
+      <span>Peça personalizada — a cliente escolhe a plaquinha de acrílico no WhatsApp</span></label>
+
+    <label>Prazo geral para ficar pronta (dias — pode ser 2,5)
+      <input id="prazo" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+    <p class="ajuda">Para roupa, coloca o preço e o prazo de cada tamanho. Se deixar o prazo
+      de um tamanho vazio, vale o prazo geral.</p>
+    <div class="linhaTamanhos">
+      <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
+      <label>Prazo PP (dias)<input id="prazoPP" inputmode="decimal" placeholder="2,5"></label>
+      <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
+      <label>Prazo P (dias)<input id="prazoP" inputmode="decimal"></label>
+      <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
+      <label>Prazo M (dias)<input id="prazoM" inputmode="decimal"></label>
+      <label>Preço G (R$)<input id="precoG" inputmode="decimal" placeholder="395"></label>
+      <label>Prazo G (dias)<input id="prazoG" inputmode="decimal"></label>
+      <label>Preço GG (R$)<input id="precoGG" inputmode="decimal"></label>
+      <label>Prazo GG (dias)<input id="prazoGG" inputmode="decimal"></label>
+    </div>
     <button onclick="salvar()">Salvar peça no site</button>
     <p id="msg"></p>
     <h3>Peças no site</h3>
@@ -48,8 +109,25 @@
 
   <section class="cartao" id="agenda">
     <h2>Minha agenda</h2>
-    <p>Marca os dias em que sua agenda está <strong>fechada</strong> (sem vaga para retirada). A cliente não consegue escolher esses dias.</p>
-    <div id="diasAgenda"></div>
+    <p>Toca nos dias em que sua agenda está <strong>fechada</strong> (sem vaga).
+      A cliente não consegue escolher esses dias para receber a peça.
+      Arrasta para o lado ou usa as setinhas para mudar de mês.</p>
+    <div class="calendario" id="calendario">
+      <div class="calTopo">
+        <button onclick="mudarMes(-1)" aria-label="Mês anterior">‹</button>
+        <strong id="calTitulo"></strong>
+        <button onclick="mudarMes(1)" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="calSemana">
+        <span>dom</span><span>seg</span><span>ter</span><span>qua</span>
+        <span>qui</span><span>sex</span><span>sáb</span>
+      </div>
+      <div class="calDias" id="calDias"></div>
+      <p class="legenda">
+        <span class="amostra" style="background:#7b4fa6"></span>agenda fechada&nbsp;&nbsp;
+        <span class="amostra" style="background:#fff;border:1.5px solid #e6d7f7"></span>agenda aberta
+      </p>
+    </div>
     <button onclick="salvarAgenda()">Salvar agenda</button>
     <p id="msgAgenda"></p>
   </section>
@@ -64,8 +142,33 @@
 <script>
 const sb = supabase.createClient(window.LOJA.supabaseUrl, window.LOJA.supabaseAnonKey);
 const $ = id => document.getElementById(id);
-const preco = id => { const v = $(id).value.replace(".","").replace(",","."); return v ? parseFloat(v) : null; };
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const numero = v => {
+  const texto = String(v||"").trim().replace(/\./g,"").replace(",",".");
+  const n = parseFloat(texto);
+  return isNaN(n) ? null : n;
+};
+const preco = id => numero($(id).value);
+const prazoCampo = id => numero($(id).value);
+let editandoId = null;
 
+function lerOpcoes(){
+  return $("opcoes").value.split("\n").map(linha=>linha.trim()).filter(Boolean).map(linha=>{
+    const partes = linha.split("|").map(p=>p.trim());
+    return {
+      nome: partes[0] || "",
+      preco: numero(partes[1]) || 0,
+      prazo: numero(partes[2])
+    };
+  }).filter(o=>o.nome);
+}
+function opcoesParaTexto(opcoes){
+  let o = opcoes;
+  if(typeof o === "string"){ try{ o = JSON.parse(o); }catch(e){ o = []; } }
+  if(!Array.isArray(o)) return "";
+  return o.map(x => [x.nome, x.preco, x.prazo]
+    .map(v => v==null ? "" : String(v).replace(".",",")).join(" | ")).join("\n");
+}
 
 async function salvar(){
   const nome = $("nome").value.trim();
@@ -76,7 +179,8 @@ async function salvar(){
   if(arquivos.length){
     const urls = [];
     for(const arquivo of arquivos){
-      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" + arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
+      const caminho = Date.now() + "-" + Math.random().toString(36).slice(2,7) + "-" +
+        arquivo.name.replace(/[^a-zA-Z0-9.]/g,"-");
       const { error } = await sb.storage.from("fotos").upload(caminho, arquivo);
       if(error){ $("msg").textContent = "Uma foto não subiu. Tenta de novo 💜"; return; }
       urls.push(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
@@ -84,19 +188,44 @@ async function salvar(){
     foto_url = JSON.stringify(urls);
   }
   const tamanhos = {};
-  const prazo = parseInt($("prazo").value); if(prazo) tamanhos._prazoDias = prazo;
-  [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([t,id])=>{
-    const v = preco(id); if(v) tamanhos[t] = v;
+  const prazo = prazoCampo("prazo"); if(prazo) tamanhos._prazoDias = prazo;
+  if($("personalizado").checked) tamanhos._personalizado = true;
+  const prazos = {};
+  [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
+   ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([t,idPreco,idPrazo])=>{
+    const v = preco(idPreco); if(v) tamanhos[t] = v;
+    const pz = prazoCampo(idPrazo); if(pz) prazos[t] = pz;
   });
-  const dados = { nome, secao: $("secao").value, descricao: $("descricao").value, tamanhos };
+  if(Object.keys(prazos).length) tamanhos._prazos = prazos;
+
+  const dados = {
+    nome, secao: $("secao").value, descricao: $("descricao").value, tamanhos,
+    categoria: $("categoria").value, medida: $("medida").value.trim(),
+    opcoes: lerOpcoes()
+  };
   if(foto_url) dados.foto_url = foto_url;
-  const { error } = editandoId
+
+  let resposta = editandoId
     ? await sb.from("pecas").update(dados).eq("id", editandoId)
     : await sb.from("pecas").insert(dados);
+  let avisoColunas = "";
+  if(resposta.error && /categoria|medida|opcoes/.test(resposta.error.message || "")){
+    const semNovos = {...dados};
+    delete semNovos.categoria; delete semNovos.medida; delete semNovos.opcoes;
+    resposta = editandoId
+      ? await sb.from("pecas").update(semNovos).eq("id", editandoId)
+      : await sb.from("pecas").insert(semNovos);
+    avisoColunas = " (categoria, medida e opções ainda não entraram: falta rodar o texto no SQL Editor do Supabase)";
+  }
   editandoId = null;
-  if(error){ $("msg").textContent = "Não salvou: " + error.message + " 💜"; return; }
-  $("msg").textContent = "Peça salva no site 💜";
-  $("nome").value = ""; $("descricao").value = ""; $("foto").value = "";
+  if(resposta.error){ $("msg").textContent = "Não salvou: " + resposta.error.message + " 💜"; return; }
+  $("msg").textContent = "Peça salva no site 💜" + avisoColunas;
+  ["nome","descricao","medida","opcoes","prazo",
+   "precoPP","precoP","precoM","precoG","precoGG",
+   "prazoPP","prazoP","prazoM","prazoG","prazoGG"].forEach(id=>{ $(id).value = ""; });
+  $("categoria").value = "";
+  $("personalizado").checked = false;
+  $("foto").value = "";
   listar();
 }
 
@@ -104,29 +233,42 @@ async function listar(){
   const { data } = await sb.from("pecas").select("*").order("criada_em",{ascending:false});
   window._pecas = data || [];
   $("lista").innerHTML = window._pecas.map(p =>
-    `<li>${p.nome} — ${p.secao} <button onclick="editar('${p.id}')">Editar</button> <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
+    `<li><strong>${esc(p.nome)}</strong> — ${esc(p.secao)}${p.categoria ? " · " + esc(p.categoria) : ""}
+      <br><button onclick="editar('${p.id}')">Editar</button>
+      <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
 }
-let editandoId = null;
 function editar(id){
   const p = (window._pecas||[]).find(x=>x.id===id); if(!p) return;
   editandoId = id;
-  $("nome").value = p.nome; $("secao").value = p.secao; $("descricao").value = p.descricao||"";
-  $("prazo").value = p.tamanhos && p.tamanhos._prazoDias ? p.tamanhos._prazoDias : "";
-  [["PP","precoPP"],["P","precoP"],["M","precoM"],["G","precoG"],["GG","precoGG"]].forEach(([tam,campo])=>{
-    $(campo).value = p.tamanhos && p.tamanhos[tam] ? String(p.tamanhos[tam]).replace(".",",") : "";
+  const tamanhos = p.tamanhos || {};
+  const prazos = tamanhos._prazos || {};
+  $("nome").value = p.nome;
+  $("secao").value = p.secao;
+  $("categoria").value = p.categoria || "";
+  $("descricao").value = p.descricao || "";
+  $("medida").value = p.medida || "";
+  $("opcoes").value = opcoesParaTexto(p.opcoes);
+  $("personalizado").checked = Boolean(tamanhos._personalizado);
+  $("prazo").value = tamanhos._prazoDias ? String(tamanhos._prazoDias).replace(".",",") : "";
+  [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
+   ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([tam,campoPreco,campoPrazo])=>{
+    $(campoPreco).value = tamanhos[tam] ? String(tamanhos[tam]).replace(".",",") : "";
+    $(campoPrazo).value = prazos[tam] ? String(prazos[tam]).replace(".",",") : "";
   });
-  $("msg").textContent = "Editando: " + p.nome + " — muda o que quiser e toca em Salvar peça no site 💜";
+  $("msg").textContent = "Editando: " + p.nome +
+    " — muda o que quiser e toca em Salvar peça no site 💜";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function apagar(id){
-  await sb.from("pecas").delete().eq("id", id); listar();
+  await sb.from("pecas").delete().eq("id", id);
+  listar();
 }
 
 async function listarPedidos(){
   const { data } = await sb.from("pedidos").select("*").order("criado_em",{ascending:false});
   $("listaPedidos").innerHTML = (data||[]).length ? data.map(p => `
-    <div class="cartao"><strong>${p.peca_nome}</strong> — tamanho ${p.tamanho} — R$ ${p.valor}<br>
-    ${p.cliente_nome||""} ${p.cliente_whatsapp||""}<br>Status: ${p.status}
+    <div class="cartao"><strong>${esc(p.peca_nome)}</strong> — tamanho ${esc(p.tamanho)} — R$ ${esc(p.valor)}<br>
+    ${esc(p.cliente_nome||"")} ${esc(p.cliente_whatsapp||"")}<br>Status: ${esc(p.status)}
     <div class="status">
       <button onclick="status('${p.id}','em-producao')">Em produção</button>
       <button onclick="status('${p.id}','pronto')">Pronto</button>
@@ -135,27 +277,75 @@ async function listarPedidos(){
     : "<p>Nenhum pedido ainda 💜</p>";
 }
 async function status(id, s){
-  await sb.from("pedidos").update({status:s}).eq("id", id); listarPedidos();
+  await sb.from("pedidos").update({status:s}).eq("id", id);
+  listarPedidos();
 }
-async function desenharAgenda(){
-  const { data } = await sb.from("agenda").select("*");
-  const fechados = new Set((data||[]).filter(d=>d.fechado).map(d=>d.dia));
-  const hoje = new Date(); let html = "";
-  for(let n=0;n<30;n++){
-    const d = new Date(hoje); d.setDate(hoje.getDate()+n);
-    const iso = d.toISOString().slice(0,10);
-    const rotulo = d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
-    html += `<label style="font-weight:400"><input type="checkbox" class="diaFechado" value="${iso}" ${fechados.has(iso)?"checked":""} style="width:auto"> ${rotulo} — agenda fechada</label>`;
+
+/* ===== Agenda em calendário ===== */
+let diasFechados = new Set();
+let mesMostrado = new Date(); mesMostrado.setDate(1);
+const isoLocal = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+async function carregarAgenda(){
+  const { data, error } = await sb.from("agenda").select("*");
+  if(error){
+    $("msgAgenda").textContent =
+      "Falta liberar a agenda: roda o texto no SQL Editor do Supabase primeiro 💜";
   }
-  $("diasAgenda").innerHTML = html;
+  diasFechados = new Set((data||[]).filter(d=>d.fechado).map(d=>d.dia));
+  desenharCalendario();
 }
+function desenharCalendario(){
+  const ano = mesMostrado.getFullYear(), mes = mesMostrado.getMonth();
+  $("calTitulo").textContent =
+    mesMostrado.toLocaleDateString("pt-BR",{month:"long", year:"numeric"});
+  const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+  const ultimoDia = new Date(ano, mes+1, 0).getDate();
+  const hojeIso = isoLocal(new Date());
+  let html = "";
+  for(let n=0;n<primeiroDiaSemana;n++) html += `<span class="vazioDia"></span>`;
+  for(let dia=1;dia<=ultimoDia;dia++){
+    const iso = isoLocal(new Date(ano, mes, dia));
+    const classes = [
+      diasFechados.has(iso) ? "fechado" : "",
+      iso===hojeIso ? "hoje" : "",
+      iso<hojeIso ? "passado" : ""
+    ].join(" ");
+    html += `<button class="${classes}" onclick="alternarDia('${iso}')">${dia}</button>`;
+  }
+  $("calDias").innerHTML = html;
+}
+function alternarDia(iso){
+  if(diasFechados.has(iso)) diasFechados.delete(iso);
+  else diasFechados.add(iso);
+  $("msgAgenda").textContent = "Toca em Salvar agenda para guardar 💜";
+  desenharCalendario();
+}
+function mudarMes(passo){
+  mesMostrado.setMonth(mesMostrado.getMonth() + passo);
+  desenharCalendario();
+}
+let toqueInicioX = null;
+$("calendario").addEventListener("touchstart", e=>{ toqueInicioX = e.touches[0].clientX; }, {passive:true});
+$("calendario").addEventListener("touchend", e=>{
+  if(toqueInicioX==null) return;
+  const diferenca = e.changedTouches[0].clientX - toqueInicioX;
+  toqueInicioX = null;
+  if(Math.abs(diferenca) > 60) mudarMes(diferenca < 0 ? 1 : -1);
+}, {passive:true});
+
 async function salvarAgenda(){
-  const marcados = [...document.querySelectorAll(".diaFechado:checked")].map(c=>c.value);
-  await sb.from("agenda").delete().neq("dia","1900-01-01");
-  if(marcados.length) await sb.from("agenda").insert(marcados.map(dia=>({dia,fechado:true})));
+  const marcados = [...diasFechados].sort();
+  const { error: erroApagar } = await sb.from("agenda").delete().neq("dia","1900-01-01");
+  if(erroApagar){ $("msgAgenda").textContent = "Não salvou: " + erroApagar.message + " 💜"; return; }
+  if(marcados.length){
+    const { error } = await sb.from("agenda").insert(marcados.map(dia=>({dia,fechado:true})));
+    if(error){ $("msgAgenda").textContent = "Não salvou: " + error.message + " 💜"; return; }
+  }
   $("msgAgenda").textContent = "Agenda salva 💜";
 }
-listar(); listarPedidos(); desenharAgenda();
+
+listar(); listarPedidos(); carregarAgenda();
 </script>
 </body>
 </html>

@@ -7,25 +7,41 @@
 <style>
   :root{--lilas:#b388d9;--lilas-escuro:#7b4fa6;--fundo:#faf5ff;--texto:#3d2b52}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
-  header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:32px 16px}
-  header h1{margin:0;font-size:32px} header p{margin:6px 0 0;opacity:.95}
-  nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:16px}
-  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 18px;font-size:16px;cursor:pointer}
+  header{background:linear-gradient(135deg,var(--lilas),var(--lilas-escuro));color:#fff;text-align:center;padding:28px 16px}
+  header h1{margin:0;font-size:30px} header p{margin:6px 0 0;opacity:.95}
+  nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px 12px 4px}
+  nav button{border:2px solid var(--lilas);background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;font-weight:600}
   nav button.ativo{background:var(--lilas);color:#fff}
-  main{max-width:1000px;margin:0 auto;padding:0 16px 40px}
-  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-  .peca{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(123,79,166,.15)}
-  .peca .foto{background:#efe4fb;border-radius:12px;height:420px;display:flex;align-items:center;justify-content:center;color:var(--lilas-escuro);overflow:hidden}
+  #categorias{display:flex;gap:8px;overflow-x:auto;padding:12px;scrollbar-width:none}
+  #categorias::-webkit-scrollbar{display:none}
+  #categorias button{flex:0 0 auto;border:1.5px solid #d8c6f0;background:#fff;color:var(--lilas-escuro);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  #categorias button.ativo{background:var(--lilas-escuro);color:#fff;border-color:var(--lilas-escuro)}
+  main{max-width:1000px;margin:0 auto;padding:0 10px 40px}
+  .grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:700px){.grade{grid-template-columns:repeat(3,1fr);gap:14px}}
+  @media(min-width:960px){.grade{grid-template-columns:repeat(4,1fr)}}
+  .peca{background:#fff;border-radius:16px;padding:10px;box-shadow:0 2px 10px rgba(123,79,166,.15);cursor:pointer}
+  .peca.aberta{grid-column:1/-1;cursor:default}
+  .peca .foto{background:#efe4fb;border-radius:12px;height:180px;display:flex;align-items:center;justify-content:center;color:var(--lilas-escuro);overflow:hidden;position:relative}
+  .peca.aberta .foto{height:420px}
   .peca .foto img{width:100%;height:100%;object-fit:contain}
   .carrossel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%}
   .carrossel img{flex:0 0 100%;scroll-snap-align:center}
-  .foto{position:relative}
   .bolinhas{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:6px;justify-content:center;pointer-events:none}
   .bolinhas span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.65);border:1px solid var(--lilas)}
   .bolinhas span.ativa{background:var(--lilas-escuro)}
   .arrasta{position:absolute;top:10px;right:10px;background:rgba(123,79,166,.85);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;pointer-events:none}
-  .preco{font-size:22px;font-weight:700;color:var(--lilas-escuro)}
-  select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px}
+  .peca h2{font-size:16px;margin:10px 2px 4px}
+  .peca.aberta h2{font-size:22px}
+  .categoria{display:inline-block;background:#efe4fb;color:var(--lilas-escuro);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+  .preco{font-size:17px;font-weight:700;color:var(--lilas-escuro);margin:6px 2px}
+  .toque{font-size:13px;color:var(--lilas-escuro);margin:2px}
+  .detalhe{display:none;margin-top:10px}
+  .peca.aberta .detalhe{display:block}
+  .peca.aberta .toque{display:none}
+  select,input{width:100%;padding:10px;border:1px solid #d8c6f0;border-radius:10px;margin:6px 0 12px;font-size:16px;background:#fff}
+  label{font-weight:600}
+  .prazo{color:var(--lilas-escuro);font-weight:700}
   .pedir{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px}
   footer{text-align:center;padding:24px;color:var(--lilas-escuro)}
   .vazio{text-align:center;padding:40px 16px;color:var(--lilas-escuro)}
@@ -41,65 +57,120 @@
   <button data-secao="pronta-entrega">Pronta entrega</button>
   <button data-secao="sob-encomenda" class="ativo">Sob encomenda</button>
 </nav>
+<div id="categorias"></div>
 <main>
   <div class="grade" id="grade"></div>
-  <p class="vazio" id="vazio" hidden>Nenhuma peça nesta seção ainda. Chama no WhatsApp que a gente combina 💜</p>
+  <p class="vazio" id="vazio" hidden>Nenhuma peça aqui ainda. Chama no WhatsApp que a gente combina 💜</p>
 </main>
 <footer>Retirada: seg a sex 8h–12h e 13h30–18h · sáb e dom 8h–13h<br>Pagamento: Pix ou cartão pela InfinitePay (parcelas no fechamento do pedido)</footer>
 <script src="config.js atualizado.js"></script>
 <script>
-const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const brl = v => Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ORDEM_TAMANHOS = ["PP","P","M","G","GG"];
 let secaoAtual = "sob-encomenda";
+let categoriaAtual = "Todas";
+let PECAS = window.PECAS_EXEMPLO || [];
+let DIAS_FECHADOS = new Set();
 
+function isoLocal(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
 function horariosDoDia(dataStr){
   const dia = new Date(dataStr + "T12:00:00").getDay();
-  return window.LOJA.horariosRetirada[dia] || [];
+  return (window.LOJA.horariosRetirada || {})[dia] || [];
 }
-function datasRetirada(){
-  const opcoes = [];
-  const hoje = new Date();
-  for(let n=0;n<60;n++){
-    const d = new Date(hoje); d.setDate(hoje.getDate()+n);
-    const iso = d.toISOString().slice(0,10);
-    const rotulo = d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
-    opcoes.push(`<option value="${iso}">${rotulo}</option>`);
-  }
-  return opcoes.join("");
+function opcoesDaPeca(p){
+  let o = p.opcoes;
+  if(typeof o === "string"){ try{ o = JSON.parse(o); }catch(e){ o = []; } }
+  return Array.isArray(o) ? o.filter(x=>x && x.nome) : [];
 }
-function trocarData(i){
-  const campo = document.getElementById("data-"+i);
-  if(DIAS_FECHADOS.has(campo.value)){
-    alert("Nesse dia a agenda está fechada 💜 Escolhe outro dia, por favor.");
-    campo.value = campo.min;
-  }
-  const data = campo.value;
-  document.getElementById("hora-"+i).innerHTML =
-    horariosDoDia(data).map(h=>`<option>${h}</option>`).join("");
+function tamanhosDaPeca(p){
+  return ORDEM_TAMANHOS.filter(t => p.tamanhos && p.tamanhos[t]);
+}
+function escolhasDaPeca(p){
+  const opcoes = opcoesDaPeca(p);
+  if(opcoes.length) return opcoes.map((o,idx)=>({
+    tipo:"opcao", valor:String(idx), rotulo:o.nome, preco:Number(o.preco)||0,
+    prazo: (o.prazo!=null && o.prazo!=="") ? Number(o.prazo) : prazoGeral(p)
+  }));
+  return tamanhosDaPeca(p).map(t=>({
+    tipo:"tamanho", valor:t, rotulo:t, preco:Number(p.tamanhos[t])||0,
+    prazo: prazoDoTamanho(p,t)
+  }));
+}
+function prazoGeral(p){
+  const v = p.tamanhos && p.tamanhos._prazoDias;
+  return (v!=null && v!=="") ? Number(v) : 0;
+}
+function prazoDoTamanho(p,t){
+  const prazos = (p.tamanhos && p.tamanhos._prazos) || {};
+  const v = prazos[t];
+  return (v!=null && v!=="") ? Number(v) : prazoGeral(p);
+}
+function textoPrazo(prazo){
+  if(!prazo) return "";
+  const n = String(prazo).replace(".",",");
+  return "fica pronta em " + n + (prazo===1 ? " dia" : " dias");
+}
+function dataMinima(prazo){
+  const d = new Date(); d.setDate(d.getDate() + Math.ceil(Number(prazo)||0));
+  return isoLocal(d);
+}
+function primeiraDataLivre(prazo){
+  const d = new Date(dataMinima(prazo) + "T12:00:00");
+  for(let n=0;n<365 && DIAS_FECHADOS.has(isoLocal(d));n++) d.setDate(d.getDate()+1);
+  return isoLocal(d);
+}
+function precoAPartir(p){
+  const precos = escolhasDaPeca(p).map(e=>e.preco).filter(v=>v>0);
+  return precos.length ? Math.min.apply(null, precos) : null;
+}
+function ehPersonalizado(p, escolha){
+  const texto = ((p.nome||"") + " " + (p.categoria||"") + " " + (escolha ? escolha.rotulo : "")).toLowerCase();
+  return Boolean(p.tamanhos && p.tamanhos._personalizado) ||
+    texto.includes("personaliz") || texto.includes("acrílic") || texto.includes("acrilic");
 }
 
-let PECAS = window.PECAS_EXEMPLO || [];
 async function carregar(){
+  const cab = { apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey };
   try{
-    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pecas?select=*&ativa=eq.true", {
-      headers:{ apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey }
-    });
+    const r = await fetch(window.LOJA.supabaseUrl + "/rest/v1/pecas?select=*&ativa=eq.true", { headers: cab });
     const dados = await r.json();
     if(Array.isArray(dados) && dados.length){
-      const doPainel = dados.map(p=>({nome:p.nome, secao:p.secao, descricao:p.descricao, foto:p.foto_url, tamanhos:p.tamanhos || {}}));
+      const doPainel = dados.map(p=>({
+        nome:p.nome, secao:p.secao, descricao:p.descricao, foto:p.foto_url,
+        tamanhos:p.tamanhos || {}, categoria:p.categoria || "", medida:p.medida || "",
+        opcoes:p.opcoes || []
+      }));
       const nomesDoPainel = new Set(doPainel.map(p=>p.nome.trim().toLowerCase()));
       const fixas = (window.PECAS_EXEMPLO || []).filter(p=>!nomesDoPainel.has(p.nome.trim().toLowerCase()));
       PECAS = [...fixas, ...doPainel];
     }
   }catch(e){}
   try{
-    const r2 = await fetch(window.LOJA.supabaseUrl + "/rest/v1/agenda?select=*", {
-      headers:{ apikey: window.LOJA.supabaseAnonKey, Authorization: "Bearer " + window.LOJA.supabaseAnonKey }
-    });
+    const r2 = await fetch(window.LOJA.supabaseUrl + "/rest/v1/agenda?select=*", { headers: cab });
     const agenda = await r2.json();
     if(Array.isArray(agenda)) DIAS_FECHADOS = new Set(agenda.filter(d=>d.fechado).map(d=>d.dia));
   }catch(e){}
+  desenharCategorias();
   mostrar();
 }
+
+function desenharCategorias(){
+  const presentes = [...new Set(PECAS.map(p=>p.categoria).filter(Boolean))];
+  const todas = ["Todas", ...presentes];
+  if(!todas.includes(categoriaAtual)) categoriaAtual = "Todas";
+  document.getElementById("categorias").innerHTML = todas.map(c =>
+    `<button class="${c===categoriaAtual?"ativo":""}" onclick="filtrarCategoria(this)" data-categoria="${esc(c)}">${esc(c)}</button>`
+  ).join("");
+}
+function filtrarCategoria(botao){
+  categoriaAtual = botao.dataset.categoria;
+  desenharCategorias();
+  mostrar();
+}
+
 function fotosDaPeca(p){
   if(!p.foto) return [];
   try{ const v = JSON.parse(p.foto); if(Array.isArray(v)) return v; }catch(e){}
@@ -108,57 +179,123 @@ function fotosDaPeca(p){
 function fotosHtml(p){
   const fotos = fotosDaPeca(p);
   if(!fotos.length) return "Foto da peça";
-  if(fotos.length===1) return `<img src="${fotos[0]}" alt="${p.nome}">`;
-  return `<div class="carrossel" onscroll="rolarFoto(this)">` + fotos.map(f=>`<img src="${f}" alt="${p.nome}">`).join("") + `</div>` +
+  if(fotos.length===1) return `<img src="${esc(fotos[0])}" alt="${esc(p.nome)}">`;
+  return `<div class="carrossel" onscroll="rolarFoto(this)">` +
+    fotos.map(f=>`<img src="${esc(f)}" alt="${esc(p.nome)}">`).join("") + `</div>` +
     `<div class="arrasta">Arrasta para o lado ›</div>` +
     `<div class="bolinhas">` + fotos.map((_,n)=>`<span class="${n===0?"ativa":""}"></span>`).join("") + `</div>`;
 }
 function rolarFoto(el){
   const n = Math.round(el.scrollLeft / el.clientWidth);
-  const bolinhas = el.parentElement.querySelectorAll(".bolinhas span");
-  bolinhas.forEach((b,i)=>b.classList.toggle("ativa", i===n));
+  el.parentElement.querySelectorAll(".bolinhas span")
+    .forEach((b,i)=>b.classList.toggle("ativa", i===n));
 }
-function dataMinima(p){
-  const d = new Date(); d.setDate(d.getDate() + (p.tamanhos._prazoDias||0));
-  return d.toISOString().slice(0,10);
-}
-let DIAS_FECHADOS = new Set();
+
 function mostrar(){
   const grade = document.getElementById("grade");
-  const pecas = PECAS.filter(p=>p.secao===secaoAtual);
+  const pecas = PECAS.filter(p => p.secao===secaoAtual &&
+    (categoriaAtual==="Todas" || p.categoria===categoriaAtual));
   document.getElementById("vazio").hidden = pecas.length>0;
   grade.innerHTML = pecas.map((p,i)=>{
-    const tamanhos = ["PP","P","M","G","GG"].filter(tam=>p.tamanhos[tam]);
-    const opcoes = tamanhos.map(t=>`<option value="${t}">${t} — ${brl(p.tamanhos[t])}</option>`).join("");
-    const horas = horariosDoDia(dataMinima(p)).map(h=>`<option>${h}</option>`).join("");
-    return `<article class="peca">
+    const escolhas = escolhasDaPeca(p);
+    const primeira = escolhas[0] || {prazo:prazoGeral(p)};
+    const dataInicial = primeiraDataLivre(primeira.prazo);
+    const horas = horariosDoDia(dataInicial).map(h=>`<option>${h}</option>`).join("");
+    const aPartir = precoAPartir(p);
+    const rotuloEscolha = escolhas.length && escolhas[0].tipo==="opcao"
+      ? "Escolha a opção e o preço" : "Tamanho e preço";
+    const opcoesHtml = escolhas.map((e,idx)=>
+      `<option value="${idx}">${esc(e.rotulo)} — ${brl(e.preco)}${e.prazo ? " · " + textoPrazo(e.prazo) : ""}</option>`
+    ).join("");
+    return `<article class="peca" id="peca-${i}" onclick="abrirPeca(${i},event)">
       <div class="foto">${fotosHtml(p)}</div>
-      <h2>${p.nome}</h2><p>${p.descricao||""}</p>
-      <label>Tamanho e preço<select id="tam-${i}">${opcoes}</select></label>
-      <label>Quando você deseja receber a peça?${p.tamanhos._prazoDias?` (fica pronta em ${p.tamanhos._prazoDias} dias)`:""}<input type="date" id="data-${i}" min="${dataMinima(p)}" value="${dataMinima(p)}" onchange="trocarData(${i})"></label>
-      <label>Horário de retirada<select id="hora-${i}">${horas}</select></label>
-      <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
+      ${p.categoria ? `<span class="categoria">${esc(p.categoria)}</span>` : ""}
+      <h2>${esc(p.nome)}</h2>
+      ${aPartir ? `<p class="preco">a partir de ${brl(aPartir)}</p>` : ""}
+      <p class="toque">Toca para ver os detalhes 💜</p>
+      <div class="detalhe">
+        ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+        ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}
+        ${escolhas.length ? `<label>${rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
+        <p class="prazo" id="prazo-${i}">${primeira.prazo ? "⏳ " + textoPrazo(primeira.prazo) : ""}</p>
+        <label>Quando você deseja receber a peça?
+          <input type="date" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}" onchange="trocarData(${i})">
+        </label>
+        <label>Horário de retirada<select id="hora-${i}">${horas}</select></label>
+        <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
+      </div>
     </article>`;
   }).join("");
   window._pecasVisiveis = pecas;
 }
 
+function abrirPeca(i, evento){
+  if(evento.target.closest("select,input,a,.carrossel")) return;
+  const cartao = document.getElementById("peca-"+i);
+  const jaAberta = cartao.classList.contains("aberta");
+  document.querySelectorAll(".peca.aberta").forEach(c=>c.classList.remove("aberta"));
+  if(!jaAberta){
+    cartao.classList.add("aberta");
+    cartao.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+}
+function escolhaAtual(i){
+  const p = window._pecasVisiveis[i];
+  const campo = document.getElementById("escolha-"+i);
+  const escolhas = escolhasDaPeca(p);
+  return escolhas[campo ? Number(campo.value) : 0] || {prazo:prazoGeral(p), preco:0, rotulo:"", tipo:""};
+}
+function trocarEscolha(i){
+  const escolha = escolhaAtual(i);
+  document.getElementById("prazo-"+i).textContent =
+    escolha.prazo ? "⏳ " + textoPrazo(escolha.prazo) : "";
+  const campoData = document.getElementById("data-"+i);
+  campoData.min = dataMinima(escolha.prazo);
+  campoData.value = primeiraDataLivre(escolha.prazo);
+  trocarData(i);
+}
+function trocarData(i){
+  const campo = document.getElementById("data-"+i);
+  if(!campo.value || campo.value < campo.min || DIAS_FECHADOS.has(campo.value)){
+    if(campo.value && DIAS_FECHADOS.has(campo.value))
+      alert("Nesse dia a agenda está fechada 💜 Escolhe outro dia, por favor.");
+    campo.value = primeiraDataLivre(escolhaAtual(i).prazo);
+  }
+  document.getElementById("hora-"+i).innerHTML =
+    horariosDoDia(campo.value).map(h=>`<option>${h}</option>`).join("");
+}
+
 function pedir(i){
   const p = window._pecasVisiveis[i];
-  const tam = document.getElementById("tam-"+i).value;
+  const escolha = escolhaAtual(i);
+  const campoData = document.getElementById("data-"+i);
+  if(!campoData.value || campoData.value < campoData.min || DIAS_FECHADOS.has(campoData.value)){
+    alert("Escolhe um dia com a agenda aberta 💜");
+    campoData.value = primeiraDataLivre(escolha.prazo);
+    trocarData(i);
+    return;
+  }
   const hora = document.getElementById("hora-"+i).value;
-  const data = new Date(document.getElementById("data-"+i).value + "T12:00:00")
+  const data = new Date(campoData.value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
-  const primeira = fotosDaPeca(p)[0] || ""; const foto = primeira ? (primeira.startsWith("http") ? primeira : location.origin + "/" + primeira) : "";
-  const texto = `Oi, Amor em Crochê! 💜 Quero pedir esta peça:\n\n` +
-    `🧶 Peça: ${p.nome}\n` +
-    (p.descricao ? `✨ Detalhes: ${p.descricao}\n` : "") +
-    `📏 Tamanho: ${tam}\n` +
-    `💰 Valor: ${brl(p.tamanhos[tam])}\n` +
-    `📅 Quero receber: ${data} às ${hora}\n` +
-    (foto ? `📷 Foto da peça: ${foto}\n` : "") +
-    `\nPode me passar o Pix ou o link do cartão para pagar?`;
-  location.href = `https://wa.me/${window.LOJA.whatsapp}?text=${encodeURIComponent(texto)}`;
+  const primeiraFoto = fotosDaPeca(p)[0] || "";
+  const foto = primeiraFoto
+    ? (primeiraFoto.startsWith("http") ? primeiraFoto : location.origin + "/" + primeiraFoto) : "";
+  const texto = "Oi, Amor em Crochê! 💜 Quero pedir esta peça:\n\n" +
+    "🧶 Peça: " + p.nome + "\n" +
+    (p.categoria ? "🏷️ Categoria: " + p.categoria + "\n" : "") +
+    (p.descricao ? "✨ Detalhes: " + p.descricao + "\n" : "") +
+    (p.medida ? "📐 Medida: " + p.medida + "\n" : "") +
+    (escolha.rotulo
+      ? (escolha.tipo==="tamanho" ? "📏 Tamanho: " : "🎀 Opção: ") + escolha.rotulo + "\n" : "") +
+    (ehPersonalizado(p, escolha)
+      ? "🪪 Personalizado: quero escolher a plaquinha de acrílico aqui no WhatsApp.\n" : "") +
+    (escolha.prazo ? "⏳ Prazo: " + textoPrazo(escolha.prazo) + "\n" : "") +
+    "💰 Valor: " + brl(escolha.preco) + "\n" +
+    "📅 Quero receber: " + data + " às " + hora + "\n" +
+    (foto ? "📷 Foto da peça: " + foto + "\n" : "") +
+    "\nPode me passar o Pix ou o link do cartão para pagar?";
+  location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);
 }
 
 document.getElementById("secoes").addEventListener("click", e=>{
