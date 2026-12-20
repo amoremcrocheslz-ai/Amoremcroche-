@@ -123,6 +123,8 @@ function primeiraDataLivre(prazo){
   return isoLocal(d);
 }
 function precoAPartir(p){
+  const faixas = faixasChaveiro(p);
+  if(faixas.length) return Math.min.apply(null, faixas.map(f=>Number(f.precoCada)));
   const precos = escolhasDaPeca(p).map(e=>e.preco).filter(v=>v>0);
   return precos.length ? Math.min.apply(null, precos) : null;
 }
@@ -130,6 +132,33 @@ function ehPersonalizado(p, escolha){
   const texto = ((p.nome||"") + " " + (p.categoria||"") + " " + (escolha ? escolha.rotulo : "")).toLowerCase();
   return Boolean(p.tamanhos && p.tamanhos._personalizado) ||
     texto.includes("personaliz") || texto.includes("acrílic") || texto.includes("acrilic");
+}
+
+function detalhesDaPeca(p){ return (p.tamanhos && p.tamanhos._detalhes) || {}; }
+function faixasChaveiro(p){
+  if(p.categoria!=="Chaveiro") return [];
+  const f = detalhesDaPeca(p).faixasQuantidade;
+  return Array.isArray(f) ? f.filter(x=>x && x.precoCada)
+    .sort((a,b)=>Number(a.qtdMin)-Number(b.qtdMin)) : [];
+}
+function rotuloFaixa(f){
+  const q = Number(f.qtdMin);
+  if(q<=1) return "Unidade";
+  if(q>=100) return "100 ou mais";
+  return "A partir de " + q;
+}
+function precoCadaComDetalhe(p, escolha, faixa){
+  const base = Number(detalhesDaPeca(p).preco) || 0;
+  const extra = Math.max(0, (Number(escolha.preco)||0) - base);
+  return Math.round((Number(faixa.precoCada) + extra)*100)/100;
+}
+function textoFaixa(p, escolha, faixa){
+  const cada = precoCadaComDetalhe(p, escolha, faixa);
+  const q = Number(faixa.qtdMin);
+  const prazo = (faixa.prazo!=null && faixa.prazo!=="") ? Number(faixa.prazo) : escolha.prazo;
+  return rotuloFaixa(faixa) + " — " + brl(cada) + " cada" +
+    (q>1 ? " = " + brl(Math.round(cada*q*100)/100) + " (" + q + " un.)" : "") +
+    (prazo ? " · " + textoPrazo(prazo) : "");
 }
 
 async function carregar(){
@@ -198,15 +227,22 @@ function mostrar(){
   document.getElementById("vazio").hidden = pecas.length>0;
   grade.innerHTML = pecas.map((p,i)=>{
     const escolhas = escolhasDaPeca(p);
-    const primeira = escolhas[0] || {prazo:prazoGeral(p)};
+    const faixas = faixasChaveiro(p);
+    const primeiraBase = escolhas[0] || {prazo:prazoGeral(p), preco:0, rotulo:""};
+    const primeira = faixas.length ? {
+      ...primeiraBase,
+      prazo: (faixas[0].prazo!=null && faixas[0].prazo!=="") ? Number(faixas[0].prazo) : primeiraBase.prazo
+    } : primeiraBase;
     const dataInicial = primeiraDataLivre(primeira.prazo);
-    const horas = horariosDoDia(dataInicial).map(h=>`<option>${h}</option>`).join("");
+    
     const aPartir = precoAPartir(p);
     const rotuloEscolha = escolhas.length && escolhas[0].tipo==="opcao"
       ? "Escolha a opção e o preço" : "Tamanho e preço";
     const opcoesHtml = escolhas.map((e,idx)=>
-      `<option value="${idx}">${esc(e.rotulo)} — ${brl(e.preco)}${e.prazo ? " · " + textoPrazo(e.prazo) : ""}</option>`
+      `<option value="${idx}">${esc(e.rotulo)}${faixas.length ? "" : " — " + brl(e.preco)}${!faixas.length && e.prazo ? " · " + textoPrazo(e.prazo) : ""}</option>`
     ).join("");
+    const faixasHtml = faixas.map((f,idx)=>
+      `<option value="${idx}">${esc(textoFaixa(p, primeiraBase, f))}</option>`).join("");
     return `<article class="peca" id="peca-${i}" onclick="abrirPeca(${i},event)">
       <div class="foto">${fotosHtml(p)}</div>
       ${p.categoria ? `<span class="categoria">${esc(p.categoria)}</span>` : ""}
@@ -216,17 +252,29 @@ function mostrar(){
       <div class="detalhe">
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}
-        ${escolhas.length ? `<label>${rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
+        ${p.categoria==="Chaveiro" ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
+        ${ehPersonalizado(p, primeira) ? `<p>🪪 Personalizado: você escolhe a plaquinha de acrílico no WhatsApp.</p>` : ""}
+        ${escolhas.length ? `<label>${faixas.length ? "Modelo e detalhe" : rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
+        ${faixas.length ? `<label>Quantidade<select id="faixa-${i}" onchange="trocarEscolha(${i})">${faixasHtml}</select></label>
+        <p class="preco" id="total-${i}"></p>` : ""}
         <p class="prazo" id="prazo-${i}">${primeira.prazo ? "⏳ " + textoPrazo(primeira.prazo) : ""}</p>
         <label>Quando você deseja receber a peça?
           <input type="date" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}" onchange="trocarData(${i})">
         </label>
-        <label>Horário de retirada<select id="hora-${i}">${horas}</select></label>
+        <label>Retirada: manhã, tarde ou noite?
+          <select id="hora-${i}">
+            <option value="manhã">Manhã</option>
+            <option value="tarde">Tarde</option>
+            <option value="noite">Noite</option>
+          </select>
+        </label>
+        <p>À noite a gente não funciona normalmente — se for à noite, combina a retirada pelo WhatsApp 💜</p>
         <a class="pedir" href="#" onclick="pedir(${i});return false;">Pedir pelo WhatsApp</a>
       </div>
     </article>`;
   }).join("");
   window._pecasVisiveis = pecas;
+  pecas.forEach((p,i)=>atualizarTotal(i));
 }
 
 function abrirPeca(i, evento){
@@ -243,10 +291,38 @@ function escolhaAtual(i){
   const p = window._pecasVisiveis[i];
   const campo = document.getElementById("escolha-"+i);
   const escolhas = escolhasDaPeca(p);
-  return escolhas[campo ? Number(campo.value) : 0] || {prazo:prazoGeral(p), preco:0, rotulo:"", tipo:""};
+  const base = escolhas[campo ? Number(campo.value) : 0] ||
+    {prazo:prazoGeral(p), preco:0, rotulo:"", tipo:""};
+  const faixas = faixasChaveiro(p);
+  if(!faixas.length) return base;
+  const campoFaixa = document.getElementById("faixa-"+i);
+  const faixa = faixas[campoFaixa ? Number(campoFaixa.value) : 0] || faixas[0];
+  const cada = precoCadaComDetalhe(p, base, faixa);
+  const q = Number(faixa.qtdMin);
+  return {...base,
+    prazo: (faixa.prazo!=null && faixa.prazo!=="") ? Number(faixa.prazo) : base.prazo,
+    preco: Math.round(cada*q*100)/100, precoCada: cada, qtdMin: q,
+    rotuloFaixa: rotuloFaixa(faixa)};
+}
+function atualizarTotal(i){
+  const el = document.getElementById("total-"+i);
+  if(!el) return;
+  const e = escolhaAtual(i);
+  el.textContent = e.qtdMin>1
+    ? brl(e.precoCada) + " cada × " + e.qtdMin + " = " + brl(e.preco)
+    : "Total: " + brl(e.preco);
 }
 function trocarEscolha(i){
+  const p = window._pecasVisiveis[i];
+  const faixas = faixasChaveiro(p);
+  const campoFaixa = document.getElementById("faixa-"+i);
+  if(faixas.length && campoFaixa){
+    const campo = document.getElementById("escolha-"+i);
+    const base = escolhasDaPeca(p)[campo ? Number(campo.value) : 0] || {preco:0,prazo:0};
+    [...campoFaixa.options].forEach((opt,idx)=>{ opt.textContent = textoFaixa(p, base, faixas[idx]); });
+  }
   const escolha = escolhaAtual(i);
+  atualizarTotal(i);
   document.getElementById("prazo-"+i).textContent =
     escolha.prazo ? "⏳ " + textoPrazo(escolha.prazo) : "";
   const campoData = document.getElementById("data-"+i);
@@ -261,8 +337,6 @@ function trocarData(i){
       alert("Nesse dia a agenda está fechada 💜 Escolhe outro dia, por favor.");
     campo.value = primeiraDataLivre(escolhaAtual(i).prazo);
   }
-  document.getElementById("hora-"+i).innerHTML =
-    horariosDoDia(campo.value).map(h=>`<option>${h}</option>`).join("");
 }
 
 function pedir(i){
@@ -288,11 +362,16 @@ function pedir(i){
     (p.medida ? "📐 Medida: " + p.medida + "\n" : "") +
     (escolha.rotulo
       ? (escolha.tipo==="tamanho" ? "📏 Tamanho: " : "🎀 Opção: ") + escolha.rotulo + "\n" : "") +
+    (escolha.rotuloFaixa
+      ? "🔢 Quantidade: " + escolha.rotuloFaixa +
+        (escolha.qtdMin>1 ? " (" + escolha.qtdMin + " unidades)" : "") + "\n" +
+        "💲 Valor de cada um: " + brl(escolha.precoCada) + "\n" : "") +
     (ehPersonalizado(p, escolha)
       ? "🪪 Personalizado: quero escolher a plaquinha de acrílico aqui no WhatsApp.\n" : "") +
     (escolha.prazo ? "⏳ Prazo: " + textoPrazo(escolha.prazo) + "\n" : "") +
-    "💰 Valor: " + brl(escolha.preco) + "\n" +
-    "📅 Quero receber: " + data + " às " + hora + "\n" +
+    "💰 Valor" + (escolha.qtdMin>1 ? " total (" + escolha.qtdMin + " un.)" : "") +
+      ": " + brl(escolha.preco) + "\n" +
+    "📅 Quero receber: " + data + ", no período da " + hora + "\n" +
     (foto ? "📷 Foto da peça: " + foto + "\n" : "") +
     "\nPode me passar o Pix ou o link do cartão para pagar?";
   location.href = "https://wa.me/" + window.LOJA.whatsapp + "?text=" + encodeURIComponent(texto);

@@ -35,6 +35,10 @@
   .calDias button.passado{opacity:.35}
   .calDias .vazioDia{height:44px}
   .legenda{font-size:14px;margin-top:12px}
+  .painelCategoria{display:none;background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:14px;padding:6px 16px 16px;margin-top:16px}
+  .painelCategoria.ativo{display:block}
+  .painelCategoria h3{color:var(--lilas-escuro);margin:14px 0 2px}
+  .dicaCategoria{background:#efe4fb;border-radius:12px;padding:14px;margin-top:16px;color:var(--lilas-escuro);font-weight:600}
   .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
 </style>
 </head>
@@ -53,7 +57,7 @@
       </select>
     </label>
     <label>Categoria
-      <select id="categoria">
+      <select id="categoria" onchange="mostrarCategoria()">
         <option value="">Escolhe a categoria</option>
         <option>Roupa</option>
         <option>Biquíni</option>
@@ -70,37 +74,139 @@
       </select>
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
-    <label>Medida <span class="ajuda">(tapete, sousplat, porta-copo...)</span>
-      <input id="medida" placeholder="Ex.: 1,20 m x 0,80 m ou 38 cm de diâmetro"></label>
     <label>Fotos da peça (pode escolher várias: frente, costas, detalhes)
       <input id="foto" type="file" accept="image/*" multiple></label>
 
-    <label>Opções e quantidades <span class="ajuda">— uma por linha, assim: nome | preço | prazo em dias</span>
-      <textarea id="opcoes" rows="4" placeholder="Kit com 2 | 60 | 1&#10;Kit com 4 | 120 | 2&#10;Kit com 6 | 180 | 3&#10;Kit com 10 | 300 | 5"></textarea>
-    </label>
-    <p class="ajuda">Serve para kit de sousplat, kit de banheiro, porta-copo e chaveiro.
-      Exemplos de chaveiro: “Flor com pérola | 15 | 1”, “Flor sem pérola | 15 | 1”,
-      “Coração com pérola | 15 | 1”, “Personalizado com etiqueta de acrílico | 25 | 3”.
-      Se preencher as opções, a cliente escolhe uma delas no site.</p>
-    <label class="marcador"><input type="checkbox" id="personalizado">
-      <span>Peça personalizada — a cliente escolhe a plaquinha de acrílico no WhatsApp</span></label>
+    <p class="dicaCategoria" id="dicaCategoria">Escolhe a categoria para aparecerem as informações dela 💜</p>
 
-    <label>Prazo geral para ficar pronta (dias — pode ser 2,5)
-      <input id="prazo" inputmode="decimal" placeholder="Ex.: 2,5"></label>
-    <p class="ajuda">Para roupa, coloca o preço e o prazo de cada tamanho. Se deixar o prazo
-      de um tamanho vazio, vale o prazo geral.</p>
-    <div class="linhaTamanhos">
-      <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
-      <label>Prazo PP (dias)<input id="prazoPP" inputmode="decimal" placeholder="2,5"></label>
-      <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
-      <label>Prazo P (dias)<input id="prazoP" inputmode="decimal"></label>
-      <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
-      <label>Prazo M (dias)<input id="prazoM" inputmode="decimal"></label>
-      <label>Preço G (R$)<input id="precoG" inputmode="decimal" placeholder="395"></label>
-      <label>Prazo G (dias)<input id="prazoG" inputmode="decimal"></label>
-      <label>Preço GG (R$)<input id="precoGG" inputmode="decimal"></label>
-      <label>Prazo GG (dias)<input id="prazoGG" inputmode="decimal"></label>
+    <div class="painelCategoria" id="painel-roupa">
+      <h3>Informações da roupa</h3>
+      <p class="ajuda">Coloca o preço e o prazo de cada tamanho. Se deixar o prazo de um tamanho vazio, vale o prazo geral.</p>
+      <label>Prazo geral para ficar pronta (dias — pode ser 2,5)
+        <input id="prazo" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+      <div class="linhaTamanhos">
+        <label>Preço PP (R$)<input id="precoPP" inputmode="decimal" placeholder="265"></label>
+        <label>Prazo PP (dias)<input id="prazoPP" inputmode="decimal" placeholder="2,5"></label>
+        <label>Preço P (R$)<input id="precoP" inputmode="decimal" placeholder="295"></label>
+        <label>Prazo P (dias)<input id="prazoP" inputmode="decimal"></label>
+        <label>Preço M (R$)<input id="precoM" inputmode="decimal" placeholder="350"></label>
+        <label>Prazo M (dias)<input id="prazoM" inputmode="decimal"></label>
+        <label>Preço G (R$)<input id="precoG" inputmode="decimal" placeholder="395"></label>
+        <label>Prazo G (dias)<input id="prazoG" inputmode="decimal"></label>
+        <label>Preço GG (R$)<input id="precoGG" inputmode="decimal"></label>
+        <label>Prazo GG (dias)<input id="prazoGG" inputmode="decimal"></label>
+      </div>
     </div>
+
+    <div class="painelCategoria" id="painel-tapete">
+      <h3>Informações do tapete / moda casa</h3>
+      <label>Medida (largura x comprimento)<input id="medidaTapete" placeholder="Ex.: 1,20 m x 0,80 m"></label>
+      <div class="linhaTamanhos">
+        <label>Preço único (R$)<input id="precoTapete" inputmode="decimal" placeholder="Ex.: 180"></label>
+        <label>Prazo (dias)<input id="prazoTapete" inputmode="decimal" placeholder="Ex.: 5"></label>
+      </div>
+      <label>Ou opções por medida <span class="ajuda">— uma por linha: medida | preço | prazo em dias</span>
+        <textarea id="opcoesTapete" rows="3" placeholder="80 cm x 50 cm | 120 | 4&#10;1,20 m x 80 cm | 180 | 5"></textarea></label>
+      <p class="ajuda">Se preencher as opções por medida, a cliente escolhe uma delas. Se não, vale o preço único.</p>
+    </div>
+
+    <div class="painelCategoria" id="painel-kit">
+      <h3>Informações do kit</h3>
+      <label>Medida de cada peça<input id="medidaKit" placeholder="Ex.: 38 cm de diâmetro"></label>
+      <p class="ajuda">Preenche só os kits que você vende: preço e prazo de cada quantidade.</p>
+      <div class="linhaTamanhos">
+        <label>Kit com 2 — preço (R$)<input id="kitPreco2" inputmode="decimal"></label>
+        <label>Kit com 2 — prazo (dias)<input id="kitPrazo2" inputmode="decimal" placeholder="1"></label>
+        <label>Kit com 4 — preço (R$)<input id="kitPreco4" inputmode="decimal"></label>
+        <label>Kit com 4 — prazo (dias)<input id="kitPrazo4" inputmode="decimal" placeholder="2"></label>
+        <label>Kit com 6 — preço (R$)<input id="kitPreco6" inputmode="decimal"></label>
+        <label>Kit com 6 — prazo (dias)<input id="kitPrazo6" inputmode="decimal"></label>
+        <label>Kit com 10 — preço (R$)<input id="kitPreco10" inputmode="decimal"></label>
+        <label>Kit com 10 — prazo (dias)<input id="kitPrazo10" inputmode="decimal"></label>
+      </div>
+    </div>
+
+    <div class="painelCategoria" id="painel-banheiro">
+      <h3>Informações do kit de banheiro</h3>
+      <label>Quantidade de peças<input id="qtdBanheiro" placeholder="Ex.: 3 peças — tapete da pia, tapete do vaso e tampa"></label>
+      <label>Medida<input id="medidaBanheiro" placeholder="Ex.: tapete 70 cm x 50 cm"></label>
+      <div class="linhaTamanhos">
+        <label>Preço do kit (R$)<input id="precoBanheiro" inputmode="decimal"></label>
+        <label>Prazo (dias)<input id="prazoBanheiro" inputmode="decimal"></label>
+      </div>
+      <label>Ou opções <span class="ajuda">— uma por linha: nome | preço | prazo em dias</span>
+        <textarea id="opcoesBanheiro" rows="3" placeholder="Kit com 2 peças | 150 | 4&#10;Kit com 3 peças | 220 | 6"></textarea></label>
+    </div>
+
+    <div class="painelCategoria" id="painel-chaveiro">
+      <h3>Informações do chaveiro</h3>
+      <label>Modelo<input id="modeloChaveiro" placeholder="Ex.: Flor, Coração..."></label>
+      <p class="ajuda"><strong>Com ou sem pérola não muda o preço, é só um detalhe</strong> — a cliente escolhe do jeito que gostar 💜</p>
+      <label class="marcador"><input type="checkbox" id="perolaCom" checked><span>Com pérola</span></label>
+      <label class="marcador"><input type="checkbox" id="perolaSem" checked><span>Sem pérola</span></label>
+      <label class="marcador"><input type="checkbox" id="cartaoCom"><span>Com cartão personalizado</span></label>
+      <label class="marcador"><input type="checkbox" id="cartaoSem" checked><span>Sem cartão personalizado</span></label>
+      <label class="marcador"><input type="checkbox" id="acrilicoChaveiro">
+        <span>Personalizado com etiqueta de acrílico — a cliente escolhe a plaquinha no WhatsApp</span></label>
+      <div class="linhaTamanhos">
+        <label>Preço do chaveiro (R$)<input id="precoChaveiro" inputmode="decimal" placeholder="Ex.: 15"></label>
+        <label>Prazo (dias)<input id="prazoChaveiro" inputmode="decimal" placeholder="Ex.: 1"></label>
+        <label>Com cartão personalizado — preço (R$)<input id="precoCartaoChaveiro" inputmode="decimal" placeholder="Se for outro valor"></label>
+        <label>Com etiqueta de acrílico — preço (R$)<input id="precoAcrilicoChaveiro" inputmode="decimal" placeholder="Ex.: 25"></label>
+      </div>
+      <p class="ajuda">Marca o que você oferece: o site monta as escolhas para a cliente (com/sem pérola, com/sem cartão e personalizado).</p>
+      <h3>Preço por quantidade</h3>
+      <p class="ajuda">Valor de <strong>cada chaveiro</strong> em cada quantidade e o prazo. Preenche só as quantidades que você vende — o site mostra o total (ex.: a partir de 50 a R$ 8,50 cada = R$ 425).</p>
+      <div class="linhaTamanhos">
+        <label>Unidade — cada um (R$)<input id="chavFaixaPreco1" inputmode="decimal" placeholder="Ex.: 15"></label>
+        <label>Prazo unidade (dias)<input id="chavFaixaPrazo1" inputmode="decimal" placeholder="Ex.: 1"></label>
+        <label>A partir de 10 — cada um (R$)<input id="chavFaixaPreco10" inputmode="decimal"></label>
+        <label>Prazo 10+ (dias)<input id="chavFaixaPrazo10" inputmode="decimal"></label>
+        <label>A partir de 20 — cada um (R$)<input id="chavFaixaPreco20" inputmode="decimal"></label>
+        <label>Prazo 20+ (dias)<input id="chavFaixaPrazo20" inputmode="decimal"></label>
+        <label>A partir de 30 — cada um (R$)<input id="chavFaixaPreco30" inputmode="decimal"></label>
+        <label>Prazo 30+ (dias)<input id="chavFaixaPrazo30" inputmode="decimal"></label>
+        <label>A partir de 50 — cada um (R$)<input id="chavFaixaPreco50" inputmode="decimal" placeholder="Ex.: 8,50"></label>
+        <label>Prazo 50+ (dias)<input id="chavFaixaPrazo50" inputmode="decimal"></label>
+        <label>A partir de 80 — cada um (R$)<input id="chavFaixaPreco80" inputmode="decimal"></label>
+        <label>Prazo 80+ (dias)<input id="chavFaixaPrazo80" inputmode="decimal"></label>
+        <label>100 ou mais — cada um (R$)<input id="chavFaixaPreco100" inputmode="decimal"></label>
+        <label>Prazo 100+ (dias)<input id="chavFaixaPrazo100" inputmode="decimal"></label>
+      </div>
+      <p class="ajuda">Com cartão personalizado ou etiqueta de acrílico, a diferença de preço que você colocou acima entra em cada unidade, em qualquer quantidade. Com ou sem pérola continua o mesmo preço.</p>
+    </div>
+
+    <div class="painelCategoria" id="painel-lembrancinha">
+      <h3>Informações da lembrancinha</h3>
+      <label>Quantidade mínima<input id="qtdMinLembrancinha" inputmode="numeric" placeholder="Ex.: 50"></label>
+      <p class="ajuda">Preço de <strong>cada uma</strong> e prazo, por quantidade. O site mostra o total.</p>
+      <div class="linhaTamanhos">
+        <label>A partir de 50 — cada uma (R$)<input id="lembPreco50" inputmode="decimal" placeholder="8,50"></label>
+        <label>Prazo 50 (dias)<input id="lembPrazo50" inputmode="decimal"></label>
+        <label>A partir de 100 — cada uma (R$)<input id="lembPreco100" inputmode="decimal" placeholder="8,00"></label>
+        <label>Prazo 100 (dias)<input id="lembPrazo100" inputmode="decimal"></label>
+        <label>A partir de 150 — cada uma (R$)<input id="lembPreco150" inputmode="decimal" placeholder="7,50"></label>
+        <label>Prazo 150 (dias)<input id="lembPrazo150" inputmode="decimal"></label>
+      </div>
+      <label class="marcador"><input type="checkbox" id="acrilicoLembrancinha">
+        <span>Personalizado com etiqueta de acrílico — a cliente escolhe a plaquinha no WhatsApp</span></label>
+      <label class="marcador"><input type="checkbox" id="cartaoLembrancinha">
+        <span>Com cartão personalizado</span></label>
+    </div>
+
+    <div class="painelCategoria" id="painel-outro">
+      <h3>Informações da peça</h3>
+      <label>Medida<input id="medidaOutro" placeholder="Ex.: 30 cm x 20 cm"></label>
+      <div class="linhaTamanhos">
+        <label>Preço único (R$)<input id="precoOutro" inputmode="decimal"></label>
+        <label>Prazo (dias)<input id="prazoOutro" inputmode="decimal"></label>
+      </div>
+      <label>Ou opções <span class="ajuda">— uma por linha: nome | preço | prazo em dias</span>
+        <textarea id="opcoesOutro" rows="3"></textarea></label>
+      <label class="marcador"><input type="checkbox" id="personalizadoOutro">
+        <span>Peça personalizada — a cliente escolhe a plaquinha de acrílico no WhatsApp</span></label>
+    </div>
+
     <button onclick="salvar()">Salvar peça no site</button>
     <p id="msg"></p>
     <h3>Peças no site</h3>
@@ -152,8 +258,44 @@ const preco = id => numero($(id).value);
 const prazoCampo = id => numero($(id).value);
 let editandoId = null;
 
-function lerOpcoes(){
-  return $("opcoes").value.split("\n").map(linha=>linha.trim()).filter(Boolean).map(linha=>{
+const PAINEIS = {
+  "Roupa":"painel-roupa", "Biquíni":"painel-roupa", "Moda praia":"painel-roupa",
+  "Peças de luxo":"painel-roupa", "Tapete":"painel-tapete", "Moda casa":"painel-tapete",
+  "Sousplat":"painel-kit", "Porta-copo":"painel-kit", "Kit de banheiro":"painel-banheiro",
+  "Chaveiro":"painel-chaveiro", "Lembrancinha":"painel-lembrancinha", "Outro":"painel-outro"
+};
+function mostrarCategoria(){
+  const cat = $("categoria").value;
+  document.querySelectorAll(".painelCategoria").forEach(el=>el.classList.remove("ativo"));
+  const painel = PAINEIS[cat];
+  if(painel) $(painel).classList.add("ativo");
+  $("dicaCategoria").style.display = painel ? "none" : "block";
+}
+function gerarOpcoesChaveiro(d){
+  const modelo = (d.modelo || "Chaveiro").trim();
+  const perolas = [];
+  if(d.perolaCom) perolas.push("com pérola");
+  if(d.perolaSem) perolas.push("sem pérola");
+  if(!perolas.length) perolas.push("");
+  const cartoes = [];
+  if(d.cartaoCom) cartoes.push({rotulo:"com cartão personalizado", preco:d.precoCartao || d.preco});
+  if(d.cartaoSem) cartoes.push({rotulo:"sem cartão personalizado", preco:d.preco});
+  if(!cartoes.length) cartoes.push({rotulo:"", preco:d.preco});
+  const opcoes = [];
+  perolas.forEach(perola=>cartoes.forEach(cartao=>{
+    opcoes.push({
+      nome: [modelo, perola, cartao.rotulo].filter(Boolean).join(" — "),
+      preco: cartao.preco || 0, prazo: d.prazo
+    });
+  }));
+  if(d.acrilico) opcoes.push({
+    nome: modelo + " — personalizado com etiqueta de acrílico",
+    preco: d.precoAcrilico || d.preco || 0, prazo: d.prazo
+  });
+  return opcoes;
+}
+function lerOpcoesDe(id){
+  return $(id).value.split("\n").map(linha=>linha.trim()).filter(Boolean).map(linha=>{
     const partes = linha.split("|").map(p=>p.trim());
     return {
       nome: partes[0] || "",
@@ -187,21 +329,105 @@ async function salvar(){
     }
     foto_url = JSON.stringify(urls);
   }
+  const categoria = $("categoria").value;
+  if(!categoria){ $("msg").textContent = "Escolhe a categoria da peça primeiro 💜"; return; }
   const tamanhos = {};
-  const prazo = prazoCampo("prazo"); if(prazo) tamanhos._prazoDias = prazo;
-  if($("personalizado").checked) tamanhos._personalizado = true;
-  const prazos = {};
-  [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
-   ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([t,idPreco,idPrazo])=>{
-    const v = preco(idPreco); if(v) tamanhos[t] = v;
-    const pz = prazoCampo(idPrazo); if(pz) prazos[t] = pz;
-  });
-  if(Object.keys(prazos).length) tamanhos._prazos = prazos;
+  let opcoes = [];
+  let medida = "";
+  const detalhes = { categoria };
+  const painel = PAINEIS[categoria];
+
+  if(painel === "painel-roupa"){
+    const prazo = prazoCampo("prazo"); if(prazo) tamanhos._prazoDias = prazo;
+    const prazos = {};
+    [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
+     ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([tam,idPreco,idPrazo])=>{
+      const v = preco(idPreco); if(v) tamanhos[tam] = v;
+      const pz = prazoCampo(idPrazo); if(pz) prazos[tam] = pz;
+    });
+    if(Object.keys(prazos).length) tamanhos._prazos = prazos;
+  } else if(painel === "painel-tapete"){
+    medida = $("medidaTapete").value.trim();
+    detalhes.medida = medida;
+    detalhes.precoUnico = preco("precoTapete");
+    detalhes.prazo = prazoCampo("prazoTapete");
+    if(detalhes.prazo) tamanhos._prazoDias = detalhes.prazo;
+    opcoes = lerOpcoesDe("opcoesTapete");
+    if(!opcoes.length && detalhes.precoUnico)
+      opcoes = [{nome: medida || "Tamanho da foto", preco: detalhes.precoUnico, prazo: detalhes.prazo}];
+  } else if(painel === "painel-kit"){
+    medida = $("medidaKit").value.trim();
+    detalhes.medida = medida;
+    detalhes.kits = {};
+    [2,4,6,10].forEach(q=>{
+      const v = preco("kitPreco"+q), pz = prazoCampo("kitPrazo"+q);
+      detalhes.kits[q] = {preco:v, prazo:pz};
+      if(v) opcoes.push({nome:"Kit com "+q, preco:v, prazo:pz});
+    });
+  } else if(painel === "painel-banheiro"){
+    medida = [$("qtdBanheiro").value.trim(), $("medidaBanheiro").value.trim()].filter(Boolean).join(" · ");
+    detalhes.quantidade = $("qtdBanheiro").value.trim();
+    detalhes.medida = $("medidaBanheiro").value.trim();
+    detalhes.precoUnico = preco("precoBanheiro");
+    detalhes.prazo = prazoCampo("prazoBanheiro");
+    if(detalhes.prazo) tamanhos._prazoDias = detalhes.prazo;
+    opcoes = lerOpcoesDe("opcoesBanheiro");
+    if(!opcoes.length && detalhes.precoUnico)
+      opcoes = [{nome: detalhes.quantidade || "Kit completo", preco: detalhes.precoUnico, prazo: detalhes.prazo}];
+  } else if(painel === "painel-chaveiro"){
+    Object.assign(detalhes, {
+      modelo: $("modeloChaveiro").value.trim(),
+      perolaCom: $("perolaCom").checked, perolaSem: $("perolaSem").checked,
+      cartaoCom: $("cartaoCom").checked, cartaoSem: $("cartaoSem").checked,
+      acrilico: $("acrilicoChaveiro").checked,
+      preco: preco("precoChaveiro"), precoCartao: preco("precoCartaoChaveiro"),
+      precoAcrilico: preco("precoAcrilicoChaveiro"), prazo: prazoCampo("prazoChaveiro")
+    });
+    detalhes.faixasQuantidade = [1,10,20,30,50,80,100].map(q=>({
+      qtdMin:q, precoCada:preco("chavFaixaPreco"+q), prazo:prazoCampo("chavFaixaPrazo"+q)
+    })).filter(f=>f.precoCada);
+    if(!detalhes.preco && detalhes.faixasQuantidade.length)
+      detalhes.preco = detalhes.faixasQuantidade[0].precoCada;
+    if(!detalhes.prazo && detalhes.faixasQuantidade.length)
+      detalhes.prazo = detalhes.faixasQuantidade[0].prazo;
+    if(detalhes.prazo) tamanhos._prazoDias = detalhes.prazo;
+    if(detalhes.acrilico) tamanhos._personalizado = true;
+    opcoes = gerarOpcoesChaveiro(detalhes);
+  } else if(painel === "painel-lembrancinha"){
+    detalhes.qtdMinima = $("qtdMinLembrancinha").value.trim();
+    detalhes.acrilico = $("acrilicoLembrancinha").checked;
+    detalhes.cartao = $("cartaoLembrancinha").checked;
+    detalhes.faixas = {};
+    if(detalhes.qtdMinima) medida = "Quantidade mínima: " + detalhes.qtdMinima + " unidades";
+    const extras = [detalhes.acrilico ? "etiqueta de acrílico personalizada" : "",
+                    detalhes.cartao ? "cartão personalizado" : ""].filter(Boolean).join(" + ");
+    [50,100,150].forEach(q=>{
+      const unit = preco("lembPreco"+q), pz = prazoCampo("lembPrazo"+q);
+      detalhes.faixas[q] = {precoCada:unit, prazo:pz};
+      if(unit) opcoes.push({
+        nome: q + " unidades" + (extras ? " — " + extras : "") +
+              " (" + unit.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) + " cada)",
+        preco: Math.round(q*unit*100)/100, prazo:pz
+      });
+    });
+    if(detalhes.acrilico) tamanhos._personalizado = true;
+  } else {
+    medida = $("medidaOutro").value.trim();
+    detalhes.medida = medida;
+    detalhes.precoUnico = preco("precoOutro");
+    detalhes.prazo = prazoCampo("prazoOutro");
+    detalhes.personalizado = $("personalizadoOutro").checked;
+    if(detalhes.prazo) tamanhos._prazoDias = detalhes.prazo;
+    if(detalhes.personalizado) tamanhos._personalizado = true;
+    opcoes = lerOpcoesDe("opcoesOutro");
+    if(!opcoes.length && detalhes.precoUnico)
+      opcoes = [{nome: medida || "Peça da foto", preco: detalhes.precoUnico, prazo: detalhes.prazo}];
+  }
+  tamanhos._detalhes = detalhes;
 
   const dados = {
     nome, secao: $("secao").value, descricao: $("descricao").value, tamanhos,
-    categoria: $("categoria").value, medida: $("medida").value.trim(),
-    opcoes: lerOpcoes()
+    categoria, medida, opcoes
   };
   if(foto_url) dados.foto_url = foto_url;
 
@@ -220,12 +446,12 @@ async function salvar(){
   editandoId = null;
   if(resposta.error){ $("msg").textContent = "Não salvou: " + resposta.error.message + " 💜"; return; }
   $("msg").textContent = "Peça salva no site 💜" + avisoColunas;
-  ["nome","descricao","medida","opcoes","prazo",
-   "precoPP","precoP","precoM","precoG","precoGG",
-   "prazoPP","prazoP","prazoM","prazoG","prazoGG"].forEach(id=>{ $(id).value = ""; });
+  document.querySelectorAll("#cadastro input, #cadastro textarea").forEach(el=>{
+    if(el.type === "checkbox") el.checked = ["perolaCom","perolaSem","cartaoSem"].includes(el.id);
+    else el.value = "";
+  });
   $("categoria").value = "";
-  $("personalizado").checked = false;
-  $("foto").value = "";
+  mostrarCategoria();
   listar();
 }
 
@@ -237,24 +463,94 @@ async function listar(){
       <br><button onclick="editar('${p.id}')">Editar</button>
       <button onclick="apagar('${p.id}')">Apagar</button></li>`).join("");
 }
+function preencher(id, valor){
+  $(id).value = (valor==null || valor==="") ? "" : String(valor).replace(".",",");
+}
 function editar(id){
   const p = (window._pecas||[]).find(x=>x.id===id); if(!p) return;
   editandoId = id;
   const tamanhos = p.tamanhos || {};
   const prazos = tamanhos._prazos || {};
+  const d = tamanhos._detalhes || {};
   $("nome").value = p.nome;
   $("secao").value = p.secao;
-  $("categoria").value = p.categoria || "";
+  $("categoria").value = p.categoria || d.categoria || "";
   $("descricao").value = p.descricao || "";
-  $("medida").value = p.medida || "";
-  $("opcoes").value = opcoesParaTexto(p.opcoes);
-  $("personalizado").checked = Boolean(tamanhos._personalizado);
-  $("prazo").value = tamanhos._prazoDias ? String(tamanhos._prazoDias).replace(".",",") : "";
-  [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
-   ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([tam,campoPreco,campoPrazo])=>{
-    $(campoPreco).value = tamanhos[tam] ? String(tamanhos[tam]).replace(".",",") : "";
-    $(campoPrazo).value = prazos[tam] ? String(prazos[tam]).replace(".",",") : "";
-  });
+  mostrarCategoria();
+  const painel = PAINEIS[$("categoria").value];
+
+  if(painel === "painel-roupa" || !painel){
+    preencher("prazo", tamanhos._prazoDias);
+    [["PP","precoPP","prazoPP"],["P","precoP","prazoP"],["M","precoM","prazoM"],
+     ["G","precoG","prazoG"],["GG","precoGG","prazoGG"]].forEach(([tam,campoPreco,campoPrazo])=>{
+      preencher(campoPreco, tamanhos[tam]);
+      preencher(campoPrazo, prazos[tam]);
+    });
+  }
+  if(painel === "painel-tapete"){
+    $("medidaTapete").value = d.medida || p.medida || "";
+    preencher("precoTapete", d.precoUnico);
+    preencher("prazoTapete", d.prazo || tamanhos._prazoDias);
+    $("opcoesTapete").value = d.precoUnico ? "" : opcoesParaTexto(p.opcoes);
+  }
+  if(painel === "painel-kit"){
+    $("medidaKit").value = d.medida || p.medida || "";
+    [2,4,6,10].forEach(q=>{
+      const kit = (d.kits && d.kits[q]) || {};
+      preencher("kitPreco"+q, kit.preco);
+      preencher("kitPrazo"+q, kit.prazo);
+    });
+    if(!d.kits){
+      let o = p.opcoes; if(typeof o==="string"){ try{o=JSON.parse(o);}catch(e){o=[];} }
+      (o||[]).forEach(x=>{
+        const m = String(x.nome||"").match(/(\d+)/);
+        if(m && [2,4,6,10].includes(Number(m[1]))){
+          preencher("kitPreco"+m[1], x.preco); preencher("kitPrazo"+m[1], x.prazo);
+        }
+      });
+    }
+  }
+  if(painel === "painel-banheiro"){
+    $("qtdBanheiro").value = d.quantidade || "";
+    $("medidaBanheiro").value = d.medida || p.medida || "";
+    preencher("precoBanheiro", d.precoUnico);
+    preencher("prazoBanheiro", d.prazo || tamanhos._prazoDias);
+    $("opcoesBanheiro").value = d.precoUnico ? "" : opcoesParaTexto(p.opcoes);
+  }
+  if(painel === "painel-chaveiro"){
+    $("modeloChaveiro").value = d.modelo || "";
+    $("perolaCom").checked = d.perolaCom !== false;
+    $("perolaSem").checked = d.perolaSem !== false;
+    $("cartaoCom").checked = Boolean(d.cartaoCom);
+    $("cartaoSem").checked = d.cartaoSem !== false;
+    $("acrilicoChaveiro").checked = Boolean(d.acrilico || tamanhos._personalizado);
+    preencher("precoChaveiro", d.preco);
+    preencher("precoCartaoChaveiro", d.precoCartao);
+    preencher("precoAcrilicoChaveiro", d.precoAcrilico);
+    preencher("prazoChaveiro", d.prazo || tamanhos._prazoDias);
+    [1,10,20,30,50,80,100].forEach(q=>{
+      const faixa = (d.faixasQuantidade||[]).find(f=>Number(f.qtdMin)===q) || {};
+      preencher("chavFaixaPreco"+q, faixa.precoCada);
+      preencher("chavFaixaPrazo"+q, faixa.prazo);
+    });
+  }
+  if(painel === "painel-lembrancinha"){
+    $("qtdMinLembrancinha").value = d.qtdMinima || "";
+    $("acrilicoLembrancinha").checked = Boolean(d.acrilico || tamanhos._personalizado);
+    $("cartaoLembrancinha").checked = Boolean(d.cartao);
+    [50,100,150].forEach(q=>{
+      const faixa = (d.faixas && d.faixas[q]) || {};
+      preencher("lembPreco"+q, faixa.precoCada);
+      preencher("lembPrazo"+q, faixa.prazo);
+    });
+  }
+  if(painel === "painel-outro"){
+    $("medidaOutro").value = d.medida || p.medida || "";
+    preencher("precoOutro", d.precoUnico);
+    preencher("prazoOutro", d.prazo || tamanhos._prazoDias);
+    $("personalizadoOutro").checked = Boolean(d.personalizado || tamanhos._personalizado);
+    $("opcoesOutro").value = d.precoUnico ? "" : opcoesParaTexto(p.opcoes);
+  }
   $("msg").textContent = "Editando: " + p.nome +
     " — muda o que quiser e toca em Salvar peça no site 💜";
   window.scrollTo({top:0,behavior:"smooth"});
@@ -345,6 +641,7 @@ async function salvarAgenda(){
   $("msgAgenda").textContent = "Agenda salva 💜";
 }
 
+mostrarCategoria();
 listar(); listarPedidos(); carregarAgenda();
 </script>
 </body>
