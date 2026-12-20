@@ -39,6 +39,10 @@
   .painelCategoria.ativo{display:block}
   .painelCategoria h3{color:var(--lilas-escuro);margin:14px 0 2px}
   .dicaCategoria{background:#efe4fb;border-radius:12px;padding:14px;margin-top:16px;color:var(--lilas-escuro);font-weight:600}
+  .categoriaLinha{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#faf5ff;border:1.5px solid #e6d7f7;border-radius:12px;padding:10px 12px;margin:8px 0}
+  .categoriaLinha strong{flex:1;min-width:120px}
+  .categoriaLinha button{margin:0;padding:8px 14px;font-size:14px}
+  .categoriaLinha .apagarCat{background:#efe4fb;color:var(--lilas-escuro)}
   .legenda .amostra{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:5px}
 </style>
 </head>
@@ -59,18 +63,6 @@
     <label>Categoria
       <select id="categoria" onchange="mostrarCategoria()">
         <option value="">Escolhe a categoria</option>
-        <option>Roupa</option>
-        <option>Biquíni</option>
-        <option>Moda praia</option>
-        <option>Moda casa</option>
-        <option>Tapete</option>
-        <option>Sousplat</option>
-        <option>Kit de banheiro</option>
-        <option>Porta-copo</option>
-        <option>Chaveiro</option>
-        <option>Peças de luxo</option>
-        <option>Lembrancinha</option>
-        <option>Outro</option>
       </select>
     </label>
     <label>Descrição<textarea id="descricao" rows="2" placeholder="Ex.: Feito sob medida, com elástico nas costas"></textarea></label>
@@ -213,6 +205,27 @@
     <ul id="lista"></ul>
   </section>
 
+  <section class="cartao" id="minhasCategorias">
+    <h2>Minhas categorias</h2>
+    <p>Aqui você mesma adiciona, edita e apaga as categorias da loja 💜</p>
+    <div id="listaCategorias"></div>
+    <h3>Adicionar categoria nova</h3>
+    <label>Nome da categoria<input id="novaCategoriaNome" placeholder="Ex.: Bolsa, Tiara, Saída de praia..."></label>
+    <label>Tipo de informações
+      <select id="novaCategoriaTipo">
+        <option value="tamanhos">Tamanhos PP a GG (roupa)</option>
+        <option value="medida">Medida e preço (tapete)</option>
+        <option value="kits">Kits por quantidade (sousplat)</option>
+        <option value="banheiro">Kit de banheiro</option>
+        <option value="chaveiro">Chaveiro</option>
+        <option value="lembrancinha">Lembrancinha</option>
+        <option value="outro" selected>Outro (medida, preço e opções)</option>
+      </select>
+    </label>
+    <button onclick="adicionarCategoria()">Adicionar categoria</button>
+    <p id="msgCategorias"></p>
+  </section>
+
   <section class="cartao" id="agenda">
     <h2>Minha agenda</h2>
     <p>Toca nos dias em que sua agenda está <strong>fechada</strong> (sem vaga).
@@ -258,18 +271,134 @@ const preco = id => numero($(id).value);
 const prazoCampo = id => numero($(id).value);
 let editandoId = null;
 
-const PAINEIS = {
-  "Roupa":"painel-roupa", "Biquíni":"painel-roupa", "Moda praia":"painel-roupa",
-  "Peças de luxo":"painel-roupa", "Tapete":"painel-tapete", "Moda casa":"painel-tapete",
-  "Sousplat":"painel-kit", "Porta-copo":"painel-kit", "Kit de banheiro":"painel-banheiro",
-  "Chaveiro":"painel-chaveiro", "Lembrancinha":"painel-lembrancinha", "Outro":"painel-outro"
+const CATEGORIAS_PADRAO = [
+  {nome:"Roupa",tipo:"tamanhos"},{nome:"Biquíni",tipo:"tamanhos"},
+  {nome:"Moda praia",tipo:"tamanhos"},{nome:"Moda casa",tipo:"medida"},
+  {nome:"Tapete",tipo:"medida"},{nome:"Sousplat",tipo:"kits"},
+  {nome:"Kit de banheiro",tipo:"banheiro"},{nome:"Porta-copo",tipo:"kits"},
+  {nome:"Chaveiro",tipo:"chaveiro"},{nome:"Peças de luxo",tipo:"tamanhos"},
+  {nome:"Lembrancinha",tipo:"lembrancinha"},{nome:"Outro",tipo:"outro"}
+];
+const PAINEL_POR_TIPO = {
+  tamanhos:"painel-roupa", medida:"painel-tapete", kits:"painel-kit",
+  banheiro:"painel-banheiro", chaveiro:"painel-chaveiro",
+  lembrancinha:"painel-lembrancinha", outro:"painel-outro"
 };
+const ROTULO_TIPO = {
+  tamanhos:"tamanhos PP a GG", medida:"medida e preço", kits:"kits por quantidade",
+  banheiro:"kit de banheiro", chaveiro:"chaveiro", lembrancinha:"lembrancinha", outro:"outro"
+};
+let CATEGORIAS = CATEGORIAS_PADRAO.slice();
+let categoriasDoBanco = false;
+const normalizar = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function tipoInferido(nome){
+  const n = normalizar(nome);
+  if(["roupa","biquini","moda praia","pecas de luxo"].includes(n)) return "tamanhos";
+  if(["tapete","moda casa"].includes(n)) return "medida";
+  if(["sousplat","porta-copo","porta copo"].includes(n)) return "kits";
+  if(n==="kit de banheiro") return "banheiro";
+  if(n==="chaveiro") return "chaveiro";
+  if(n==="lembrancinha") return "lembrancinha";
+  return "outro";
+}
+function tipoDaCategoria(nome){
+  const achada = CATEGORIAS.find(c=>normalizar(c.nome)===normalizar(nome));
+  return (achada && achada.tipo) || tipoInferido(nome);
+}
+function painelDaCategoria(nome){
+  if(!nome) return null;
+  return PAINEL_POR_TIPO[tipoDaCategoria(nome)] || "painel-outro";
+}
 function mostrarCategoria(){
   const cat = $("categoria").value;
   document.querySelectorAll(".painelCategoria").forEach(el=>el.classList.remove("ativo"));
-  const painel = PAINEIS[cat];
+  const painel = painelDaCategoria(cat);
   if(painel) $(painel).classList.add("ativo");
   $("dicaCategoria").style.display = painel ? "none" : "block";
+}
+function desenharCategorias(manter){
+  const atual = manter!=null ? manter : $("categoria").value;
+  $("categoria").innerHTML = `<option value="">Escolhe a categoria</option>` +
+    CATEGORIAS.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("");
+  if(atual && ![...$("categoria").options].some(o=>o.value===atual)){
+    const op = document.createElement("option"); op.value = atual; op.textContent = atual;
+    $("categoria").appendChild(op);
+  }
+  $("categoria").value = atual || "";
+  $("listaCategorias").innerHTML = CATEGORIAS.map((c,i)=>
+    `<div class="categoriaLinha"><strong>${esc(c.nome)}</strong>
+     <span class="ajuda">${esc(ROTULO_TIPO[c.tipo]||"outro")}</span>
+     <button onclick="renomearCategoria(${i})">Editar</button>
+     <button class="apagarCat" onclick="apagarCategoria(${i})">Apagar</button></div>`).join("");
+  mostrarCategoria();
+}
+async function carregarCategorias(){
+  try{
+    const { data, error } = await sb.from("categorias").select("*").order("criada_em",{ascending:true});
+    if(error) throw error;
+    if(data && data.length){
+      CATEGORIAS = data.map(c=>({id:c.id, nome:c.nome, tipo:c.tipo || tipoInferido(c.nome)}));
+      categoriasDoBanco = true;
+    } else {
+      $("msgCategorias").textContent =
+        "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase 💜";
+    }
+  }catch(e){
+    $("msgCategorias").textContent =
+      "Para guardar suas categorias, roda o texto das categorias no SQL Editor do Supabase 💜";
+  }
+  desenharCategorias();
+}
+async function adicionarCategoria(){
+  const nome = $("novaCategoriaNome").value.trim();
+  const tipo = $("novaCategoriaTipo").value;
+  if(!nome){ $("msgCategorias").textContent = "Escreve o nome da categoria primeiro 💜"; return; }
+  if(CATEGORIAS.some(c=>normalizar(c.nome)===normalizar(nome))){
+    $("msgCategorias").textContent = "Essa categoria já existe 💜"; return;
+  }
+  const { data, error } = await sb.from("categorias").insert({nome, tipo}).select().single();
+  if(error){
+    $("msgCategorias").textContent =
+      "Não guardou: roda o texto das categorias no SQL Editor do Supabase primeiro 💜";
+    return;
+  }
+  CATEGORIAS.push({id:data.id, nome:data.nome, tipo:data.tipo || tipo});
+  categoriasDoBanco = true;
+  $("novaCategoriaNome").value = "";
+  $("msgCategorias").textContent = "Categoria " + nome + " adicionada 💜";
+  desenharCategorias(nome);
+}
+async function renomearCategoria(i){
+  const cat = CATEGORIAS[i]; if(!cat) return;
+  const novo = prompt("Novo nome para a categoria " + cat.nome + ":", cat.nome);
+  if(novo==null) return;
+  const nomeNovo = novo.trim();
+  if(!nomeNovo || normalizar(nomeNovo)===normalizar(cat.nome)) return;
+  if(CATEGORIAS.some((c,j)=>j!==i && normalizar(c.nome)===normalizar(nomeNovo))){
+    $("msgCategorias").textContent = "Já existe uma categoria com esse nome 💜"; return;
+  }
+  if(cat.id){
+    const { error } = await sb.from("categorias").update({nome:nomeNovo}).eq("id", cat.id);
+    if(error){ $("msgCategorias").textContent = "Não editou: " + error.message + " 💜"; return; }
+  }
+  const nomeAntigo = cat.nome;
+  cat.nome = nomeNovo;
+  // Atualiza as peças que usavam o nome antigo (melhor esforço)
+  try{ await sb.from("pecas").update({categoria:nomeNovo}).eq("categoria", nomeAntigo); }catch(e){}
+  $("msgCategorias").textContent = "Categoria agora se chama " + nomeNovo + " 💜";
+  desenharCategorias($("categoria").value===nomeAntigo ? nomeNovo : $("categoria").value);
+  listar();
+}
+async function apagarCategoria(i){
+  const cat = CATEGORIAS[i]; if(!cat) return;
+  if(!confirm("Apagar a categoria " + cat.nome + "? As peças dela não são apagadas.")) return;
+  if(cat.id){
+    const { error } = await sb.from("categorias").delete().eq("id", cat.id);
+    if(error){ $("msgCategorias").textContent = "Não apagou: " + error.message + " 💜"; return; }
+  }
+  CATEGORIAS.splice(i,1);
+  $("msgCategorias").textContent = "Categoria " + cat.nome + " apagada 💜";
+  desenharCategorias($("categoria").value===cat.nome ? "" : $("categoria").value);
 }
 function gerarOpcoesChaveiro(d){
   const modelo = (d.modelo || "Chaveiro").trim();
@@ -334,8 +463,8 @@ async function salvar(){
   const tamanhos = {};
   let opcoes = [];
   let medida = "";
-  const detalhes = { categoria };
-  const painel = PAINEIS[categoria];
+  const detalhes = { categoria, tipoCategoria: tipoDaCategoria(categoria) };
+  const painel = painelDaCategoria(categoria);
 
   if(painel === "painel-roupa"){
     const prazo = prazoCampo("prazo"); if(prazo) tamanhos._prazoDias = prazo;
@@ -474,10 +603,10 @@ function editar(id){
   const d = tamanhos._detalhes || {};
   $("nome").value = p.nome;
   $("secao").value = p.secao;
-  $("categoria").value = p.categoria || d.categoria || "";
+  desenharCategorias(p.categoria || d.categoria || "");
   $("descricao").value = p.descricao || "";
   mostrarCategoria();
-  const painel = PAINEIS[$("categoria").value];
+  const painel = painelDaCategoria($("categoria").value);
 
   if(painel === "painel-roupa" || !painel){
     preencher("prazo", tamanhos._prazoDias);
@@ -641,8 +770,8 @@ async function salvarAgenda(){
   $("msgAgenda").textContent = "Agenda salva 💜";
 }
 
-mostrarCategoria();
-listar(); listarPedidos(); carregarAgenda();
+desenharCategorias();
+listar(); listarPedidos(); carregarAgenda(); carregarCategorias();
 </script>
 </body>
 </html>

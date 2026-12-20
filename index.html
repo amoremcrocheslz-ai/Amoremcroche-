@@ -136,7 +136,9 @@ function ehPersonalizado(p, escolha){
 
 function detalhesDaPeca(p){ return (p.tamanhos && p.tamanhos._detalhes) || {}; }
 function faixasChaveiro(p){
-  if(p.categoria!=="Chaveiro") return [];
+  const d = detalhesDaPeca(p);
+  if(!(d.tipoCategoria==="chaveiro" || p.categoria==="Chaveiro" ||
+       (Array.isArray(d.faixasQuantidade) && d.faixasQuantidade.length))) return [];
   const f = detalhesDaPeca(p).faixasQuantidade;
   return Array.isArray(f) ? f.filter(x=>x && x.precoCada)
     .sort((a,b)=>Number(a.qtdMin)-Number(b.qtdMin)) : [];
@@ -252,7 +254,7 @@ function mostrar(){
       <div class="detalhe">
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}
-        ${p.categoria==="Chaveiro" ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
+        ${(detalhesDaPeca(p).tipoCategoria==="chaveiro" || p.categoria==="Chaveiro") ? `<p class="prazo">Com ou sem pérola não muda o preço — é só um detalhe 💜</p>` : ""}
         ${ehPersonalizado(p, primeira) ? `<p>🪪 Personalizado: você escolhe a plaquinha de acrílico no WhatsApp.</p>` : ""}
         ${escolhas.length ? `<label>${faixas.length ? "Modelo e detalhe" : rotuloEscolha}<select id="escolha-${i}" onchange="trocarEscolha(${i})">${opcoesHtml}</select></label>` : ""}
         ${faixas.length ? `<label>Quantidade<select id="faixa-${i}" onchange="trocarEscolha(${i})">${faixasHtml}</select></label>
