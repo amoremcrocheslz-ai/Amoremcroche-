@@ -26,19 +26,11 @@ window.LOJA = {
 // Confirmar a seção de cada uma antes de publicar.
 window.PECAS_EXEMPLO = [
   {
-    id: "top-olho-grego",
-    nome: "Top Olho Grego",
-    secao: "sob-encomenda",
-    descricao: "Crochê 100% algodão, regulável.",
-    foto: "",
-    tamanhos: { P: 119.99, M: 139.99, G: 169.99 }
-  },
-  {
     id: "vestido-dourado",
     nome: "Vestido Dourado",
     secao: "sob-encomenda",
     descricao: "Feito sob medida, com elástico nas costas.",
-    foto: "",
+    foto: "vestido-dourado.jpg",
     tamanhos: { PP: 265.00, P: 295.00, M: 350.00, G: 395.00 }
   }
 ];
