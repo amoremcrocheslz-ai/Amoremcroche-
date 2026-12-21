@@ -35,6 +35,10 @@
   li button{padding:8px 14px;margin:4px 4px 0 0;font-size:14px}
   .ajuda{font-weight:400;font-size:14px;color:#6b5583}
   .linhaFaixa,.linhaCorEstoque{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:8px 0}
+  .linhaFaixa{grid-template-columns:1fr 1fr 1fr auto}
+  .linhaTamanhoEstoque{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin:8px 0}
+  .linhaTamanhoEstoque label{margin:0}
+  @media(max-width:560px){.linhaFaixa{grid-template-columns:1fr 1fr}.linhaFaixa .removerLinha{grid-column:1/-1}}
   .linhaCorEstoque{grid-template-columns:1fr 130px auto}
   .linhaFaixa label,.linhaCorEstoque label{margin:0}
   .removerLinha{background:#fff;color:#b03a6b;border:1.5px solid #e6d7f7;border-radius:10px;padding:11px 13px;font-weight:700;cursor:pointer}
@@ -354,14 +358,16 @@
         do estoque e, se faltar ou quiser outra cor, encomenda no atacado também.</p>
       <div id="atEstoqueCores"><p class="ajuda">Toca em uma cor acima para colocar a quantidade dela.</p></div>
     </div>
-    <h3>Tamanhos e medida</h3>
-    <p class="ajuda">Marca os tamanhos que você tem. Se a peça não tiver tamanho, deixa tudo desmarcado e coloca a medida.</p>
+    <h3>Tamanhos disponíveis e quantidade de cada tamanho</h3>
+    <p class="ajuda">Marca cada tamanho que você tem e coloca do ladinho quantas unidades tem dele —
+      a cliente vê, por exemplo, “PP — 4 unidades”. Isso é o estoque geral por tamanho; a separação
+      por cor continua aqui em cima. Se a peça não tiver tamanho, deixa tudo desmarcado e coloca a medida.</p>
     <div id="atTamanhos">
-      <label class="marcador"><input type="checkbox" class="atTamanho" value="PP"><span>PP</span></label>
-      <label class="marcador"><input type="checkbox" class="atTamanho" value="P"><span>P</span></label>
-      <label class="marcador"><input type="checkbox" class="atTamanho" value="M"><span>M</span></label>
-      <label class="marcador"><input type="checkbox" class="atTamanho" value="G"><span>G</span></label>
-      <label class="marcador"><input type="checkbox" class="atTamanho" value="GG"><span>GG</span></label>
+      <div class="linhaTamanhoEstoque"><label class="marcador"><input type="checkbox" class="atTamanho" value="PP"><span>PP</span></label><label>Unidades em estoque<input class="atTamanhoEstoque" data-tamanho="PP" inputmode="numeric" placeholder="Ex.: 4"></label></div>
+      <div class="linhaTamanhoEstoque"><label class="marcador"><input type="checkbox" class="atTamanho" value="P"><span>P</span></label><label>Unidades em estoque<input class="atTamanhoEstoque" data-tamanho="P" inputmode="numeric" placeholder="Ex.: 6"></label></div>
+      <div class="linhaTamanhoEstoque"><label class="marcador"><input type="checkbox" class="atTamanho" value="M"><span>M</span></label><label>Unidades em estoque<input class="atTamanhoEstoque" data-tamanho="M" inputmode="numeric" placeholder="Ex.: 8"></label></div>
+      <div class="linhaTamanhoEstoque"><label class="marcador"><input type="checkbox" class="atTamanho" value="G"><span>G</span></label><label>Unidades em estoque<input class="atTamanhoEstoque" data-tamanho="G" inputmode="numeric" placeholder="Ex.: 3"></label></div>
+      <div class="linhaTamanhoEstoque"><label class="marcador"><input type="checkbox" class="atTamanho" value="GG"><span>GG</span></label><label>Unidades em estoque<input class="atTamanhoEstoque" data-tamanho="GG" inputmode="numeric" placeholder="Ex.: 2"></label></div>
     </div>
     <label>Medida (se tiver)<input id="atMedida" placeholder="Ex.: 38 cm de diâmetro"></label>
     <div class="linhaTamanhos">
@@ -372,7 +378,9 @@
     </div>
     <h3>Preços do atacado por quantidade</h3>
     <p class="ajuda">Você cadastra as faixas manualmente: quantas faixas quiser, do jeito que vender —
-      por exemplo a partir de 6, 8, 10, 15 ou 20 peças. Valor de <strong>cada peça</strong> em cada faixa.
+      por exemplo a partir de 6, 8, 10, 15 ou 20 peças. Valor de <strong>cada peça</strong> em cada faixa
+      e, do lado, o <strong>prazo de produção em dias</strong> daquela quantidade quando for encomenda —
+      por exemplo, encomendar 10 tops leva 5 dias para fabricar.
       A cliente pode misturar peças e cores, do estoque e de encomenda: o total de peças de atacado
       na sacolinha é que define a faixa.</p>
     <div id="atFaixas"></div>
@@ -1150,7 +1158,7 @@ async function apagar(id){
 /* ===== Atacado: cadastro separado, só peças de atacado ===== */
 let editandoAtacadoId = null;
 let coresAtacadoSel = [];
-let faixasAtacadoForm = [{qtdMin:6,precoCada:""},{qtdMin:8,precoCada:""},{qtdMin:10,precoCada:""}];
+let faixasAtacadoForm = [{qtdMin:6,precoCada:"",prazoDias:""},{qtdMin:8,precoCada:"",prazoDias:""},{qtdMin:10,precoCada:"",prazoDias:""}];
 const TEXTO_ATACADO_PADRAO = "Atacado: você pode misturar peças e cores, e o preço de cada peça muda conforme a quantidade total na sacolinha.\nAs cores em estoque são as que estão prontas. Se a cor que você quer não estiver em estoque, você pode encomendar no atacado também — o atacado não é só pronta entrega, é encomenda também. Dá para levar parte do estoque e encomendar o restante no mesmo pedido.";
 async function carregarTextoAtacado(){
   try{
@@ -1169,7 +1177,8 @@ function lerFaixasAtacadoForm(){
   const linhas = [...document.querySelectorAll(".linhaFaixa")];
   if(linhas.length) faixasAtacadoForm = linhas.map(l=>({
     qtdMin: l.querySelector(".atFaixaQtd").value,
-    precoCada: l.querySelector(".atFaixaPreco").value
+    precoCada: l.querySelector(".atFaixaPreco").value,
+    prazoDias: (l.querySelector(".atFaixaPrazo")||{}).value || ""
   }));
   return faixasAtacadoForm;
 }
@@ -1178,19 +1187,20 @@ function desenharFaixasAtacado(){
     <div class="linhaFaixa">
       <label>A partir de quantas peças<input class="atFaixaQtd" inputmode="numeric" placeholder="Ex.: 15" value="${esc(f.qtdMin)}"></label>
       <label>Cada peça sai por (R$)<input class="atFaixaPreco" inputmode="decimal" placeholder="Ex.: 45" value="${esc(f.precoCada)}"></label>
+      <label>Prazo de produção (dias)<input class="atFaixaPrazo" inputmode="decimal" placeholder="Ex.: 5" value="${esc(f.prazoDias==null?"":f.prazoDias)}"></label>
       <button type="button" class="removerLinha" onclick="removerFaixaAtacado(${idx})" aria-label="Remover esta faixa">Remover</button>
     </div>`).join("");
 }
 function adicionarFaixaAtacado(){
   lerFaixasAtacadoForm();
   const maior = Math.max.apply(null, faixasAtacadoForm.map(f=>Number(f.qtdMin)||0).concat([0]));
-  faixasAtacadoForm.push({qtdMin: maior ? maior + 5 : 6, precoCada:""});
+  faixasAtacadoForm.push({qtdMin: maior ? maior + 5 : 6, precoCada:"", prazoDias:""});
   desenharFaixasAtacado();
 }
 function removerFaixaAtacado(idx){
   lerFaixasAtacadoForm();
   faixasAtacadoForm.splice(idx,1);
-  if(!faixasAtacadoForm.length) faixasAtacadoForm = [{qtdMin:6,precoCada:""}];
+  if(!faixasAtacadoForm.length) faixasAtacadoForm = [{qtdMin:6,precoCada:"",prazoDias:""}];
   desenharFaixasAtacado();
 }
 function desenharEstoqueCoresAtacado(){
@@ -1251,13 +1261,19 @@ async function salvarAtacado(){
   const categoria = $("atCategoria").value;
   if(!categoria){ $("msgAtacado").textContent = "Escolhe a categoria da peça primeiro"; return; }
   const coresComEstoque = coresAtacadoSel.filter(c=>c.estoque!=null && c.estoque!=="");
+  const tamanhosComEstoque = [...document.querySelectorAll(".atTamanho:checked")]
+    .map(el=>document.querySelector('.atTamanhoEstoque[data-tamanho="'+el.value+'"]'))
+    .filter(campo=>campo && campo.value.trim()!=="");
   const estoque = coresComEstoque.length
     ? coresComEstoque.reduce((soma,c)=>soma + (Number(c.estoque)||0), 0)
-    : numero($("atEstoque").value);
-  if(estoque===null){ $("msgAtacado").textContent = "Coloca a quantidade em estoque de cada cor, ou a quantidade total"; return; }
+    : tamanhosComEstoque.length
+      ? tamanhosComEstoque.reduce((soma,campo)=>soma + (Number(campo.value)||0), 0)
+      : numero($("atEstoque").value);
+  if(estoque===null){ $("msgAtacado").textContent = "Coloca a quantidade em estoque de cada tamanho, de cada cor, ou a quantidade total"; return; }
   const precoNormal = numero($("atPrecoNormal").value);
   const faixasBrutas = lerFaixasAtacadoForm()
-    .map(f=>({qtdMin:Math.floor(Number(f.qtdMin)||0), precoCada:numero(String(f.precoCada))}))
+    .map(f=>({qtdMin:Math.floor(Number(f.qtdMin)||0), precoCada:numero(String(f.precoCada)),
+      prazoDias: numero(String(f.prazoDias==null?"":f.prazoDias))}))
     .filter(f=>f.qtdMin>0 || f.precoCada);
   if(faixasBrutas.some(f=>!(f.qtdMin>=2) || !f.precoCada)){
     $("msgAtacado").textContent = "Confere as faixas: cada uma precisa de a partir de quantas peças (2 ou mais) e o preço de cada peça"; return;
@@ -1280,6 +1296,11 @@ async function salvarAtacado(){
     foto_url = JSON.stringify(urls);
   }
   const tamanhosSel = [...document.querySelectorAll(".atTamanho:checked")].map(el=>el.value);
+  const estoquePorTamanho = tamanhosSel.map(tam=>{
+    const campo = document.querySelector('.atTamanhoEstoque[data-tamanho="'+tam+'"]');
+    const valor = campo ? campo.value.trim() : "";
+    return {tamanho:tam, estoque: valor==="" ? null : Math.max(0, Math.floor(Number(valor)||0))};
+  });
   const prazo = numero($("atPrazo").value);
   const normal = precoNormal || faixas[0].precoCada;
   const opcoes = tamanhosSel.length
@@ -1293,7 +1314,8 @@ async function salvarAtacado(){
     prazoEncomenda: prazo,
     estoquePorCor: coresAtacadoSel.map(c=>({nome:c.nome, hex:c.hex||"#b388d9",
       estoque: c.estoque==null ? null : Number(c.estoque)})),
-    tamanhosDisponiveis: tamanhosSel, medida: $("atMedida").value.trim(),
+    tamanhosDisponiveis: tamanhosSel, estoquePorTamanho,
+    medida: $("atMedida").value.trim(),
     cores: coresAtacadoSel.slice()
   };
   const dados = { nome, secao:"pronta-entrega", descricao:$("atDescricao").value,
@@ -1314,9 +1336,10 @@ async function salvarAtacado(){
   $("msgAtacado").textContent = "Peça de atacado salva. Ela aparece na aba Atacado da loja, com estoque e preços por quantidade.";
   ["atNome","atDescricao","atMedida","atEstoque","atPrazo","atPrecoNormal","atFoto"]
     .forEach(id=>{ $(id).value = ""; });
-  faixasAtacadoForm = [{qtdMin:6,precoCada:""},{qtdMin:8,precoCada:""},{qtdMin:10,precoCada:""}];
+  faixasAtacadoForm = [{qtdMin:6,precoCada:"",prazoDias:""},{qtdMin:8,precoCada:"",prazoDias:""},{qtdMin:10,precoCada:"",prazoDias:""}];
   desenharFaixasAtacado();
   document.querySelectorAll(".atTamanho").forEach(el=>el.checked=false);
+  document.querySelectorAll(".atTamanhoEstoque").forEach(el=>el.value="");
   coresAtacadoSel = []; desenharPaletaAtacado();
   await listar(); listarAtacado();
 }
@@ -1325,12 +1348,16 @@ function listarAtacado(){
   $("listaAtacado").innerHTML = lista.length ? lista.map(p=>{
     const d = detalhesPecaAdmin(p);
     const faixas = Array.isArray(d.faixasAtacado) && d.faixasAtacado.length
-      ? d.faixasAtacado.map(f=>"a partir de "+f.qtdMin+": "+brl(f.precoCada)+" cada").join(" · ")
+      ? d.faixasAtacado.map(f=>"a partir de "+f.qtdMin+": "+brl(f.precoCada)+" cada"+
+          (f.prazoDias ? " · produção "+f.prazoDias+" dias" : "")).join(" · ")
       : (d.atacado && d.atacado.preco ? "a partir de 6: "+brl(d.atacado.preco)+" cada" : "");
     return `<li><strong>${esc(p.nome)}</strong>${p.categoria ? " · "+esc(p.categoria) : ""}` +
       (d.estoque!=null ? ` · ${esc(d.estoque)} em estoque` : "") +
       ((d.estoquePorCor||[]).filter(c=>c.estoque!=null).length
         ? `<br>Por cor: ${esc((d.estoquePorCor||[]).filter(c=>c.estoque!=null).map(c=>c.nome+" "+c.estoque).join(" · "))}` : "") +
+      ((d.estoquePorTamanho||[]).length
+        ? `<br>Tamanhos: ${esc((d.estoquePorTamanho||[]).map(x=>x.tamanho+
+            (x.estoque!=null ? " — "+x.estoque+" unidades" : "")).join(" · "))}` : "") +
       (faixas ? `<br>${esc(faixas)}` : "") +
       `<br><button onclick="editarAtacado('${p.id}')">Editar</button>
        <button onclick="apagar('${p.id}')">Apagar</button></li>`;
@@ -1352,8 +1379,8 @@ function editarAtacado(id){
     ? d.faixasAtacado
     : (d.atacado && d.atacado.preco ? [{qtdMin:6, precoCada:d.atacado.preco}] : []);
   faixasAtacadoForm = faixas.length
-    ? faixas.map(f=>({qtdMin:f.qtdMin, precoCada:f.precoCada}))
-    : [{qtdMin:6,precoCada:""}];
+    ? faixas.map(f=>({qtdMin:f.qtdMin, precoCada:f.precoCada, prazoDias:f.prazoDias==null?"":f.prazoDias}))
+    : [{qtdMin:6,precoCada:"",prazoDias:""}];
   desenharFaixasAtacado();
   let normal = d.precoNormal;
   if(!normal){
@@ -1366,6 +1393,10 @@ function editarAtacado(id){
   const sel = Array.isArray(d.tamanhosDisponiveis) ? d.tamanhosDisponiveis
     : ["PP","P","M","G","GG"].filter(tam=>p.tamanhos && p.tamanhos[tam]);
   document.querySelectorAll(".atTamanho").forEach(el=>el.checked = sel.includes(el.value));
+  document.querySelectorAll(".atTamanhoEstoque").forEach(el=>{
+    const achado = (d.estoquePorTamanho||[]).find(x=>x.tamanho===el.dataset.tamanho);
+    el.value = achado && achado.estoque!=null ? achado.estoque : "";
+  });
   coresAtacadoSel = Array.isArray(d.cores) ? d.cores.filter(c=>c&&c.nome).map(c=>{
     const porCor = (d.estoquePorCor||[]).find(x=>normalizar(x.nome)===normalizar(c.nome));
     return {...c, estoque: c.estoque!=null ? c.estoque : (porCor ? porCor.estoque : null)};

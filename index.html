@@ -195,9 +195,9 @@
   .linhaQtdCor{display:grid;grid-template-columns:110px 1fr;gap:12px}
   .linhaCorAtacado{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:end;margin:8px 0}
   .linhaCorAtacado label{margin:0}
-  .linhaEncomendaAtacado{display:grid;grid-template-columns:1fr 1fr 96px;gap:10px;align-items:end;margin:8px 0}
+  .linhaEncomendaAtacado{display:grid;grid-template-columns:1fr 1fr 1fr 96px;gap:10px;align-items:end;margin:8px 0}
   .linhaEncomendaAtacado label{margin:0}
-  @media(max-width:560px){.linhaEncomendaAtacado{grid-template-columns:1fr 84px}}
+  @media(max-width:560px){.linhaEncomendaAtacado{grid-template-columns:1fr 1fr}}
   .btnOutraCor{background:#fff;color:var(--lilas-escuro);border:1.5px solid #d8c6f0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;margin:6px 0 12px}
   .rotuloTipoAtacado{display:inline-block;background:#efe4fb;color:var(--lilas-escuro);border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px}
   @media(max-width:480px){.linhaQtdCor{grid-template-columns:96px 1fr}}
@@ -784,6 +784,15 @@ function mostrar(){
           ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
           ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}`) : ""}
         ${acordeao("Data para receber", `
+          ${(p.secao==="pronta-entrega" || p.secao==="promocoes") ? `
+          <p>Esta peça já está pronta: você pode <strong>retirar hoje mesmo</strong>, assim que eu embalar,
+            escolher outro dia no calendário ou combinar pelo WhatsApp.</p>
+          <label>Como você quer retirar?
+            <select id="retiradaModo-${i}">
+              <option value="hoje">Retirar hoje mesmo</option>
+              <option value="data">Escolher a data da retirada</option>
+              <option value="combinar">Combinar pelo WhatsApp</option>
+            </select></label>` : ""}
           <label>Quando você deseja receber a peça?</label>
           <p class="ajudaNome">${esc(proximaVagaTexto())}</p>
           <div class="calendario" id="calendario-${i}"></div>
@@ -991,15 +1000,25 @@ function pedir(i){
   const p = window._pecasVisiveis[i];
   const escolha = escolhaAtual(i);
   const campoData = document.getElementById("data-"+i);
-  if(!campoData.value || campoData.value < campoData.min || DIAS_FECHADOS.has(campoData.value)){
+  const retiradaModo = (document.getElementById("retiradaModo-"+i)||{}).value || "data";
+  if(retiradaModo==="data" &&
+     (!campoData.value || campoData.value < campoData.min || DIAS_FECHADOS.has(campoData.value))){
     alert("Escolhe um dia com a agenda aberta");
     campoData.value = primeiraDataLivre(escolha.prazo);
     trocarData(i);
     return;
   }
   const hora = document.getElementById("hora-"+i).value;
+  const periodo = hora;
   const data = new Date(campoData.value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+  const hojeIso = isoLocal(new Date());
+  const retiradaTexto = retiradaModo==="hoje"
+    ? "Retirada: hoje mesmo, assim que embalar meu pedido, no período da " + periodo
+    : retiradaModo==="combinar"
+      ? "Retirada: quero combinar o dia pelo WhatsApp (período da " + periodo + ")"
+      : "Quero receber: " + data + ", no período da " + periodo;
+  const retiradaEm = retiradaModo==="hoje" ? hojeIso : campoData.value;
   const cor = corEscolhida(p, i);
   const primeiraFoto = (cor && cor.foto) || fotosDaPeca(p)[0] || "";
   const foto = primeiraFoto
@@ -1048,18 +1067,19 @@ function pedir(i){
       ": " + brl(precoInfo.final) +
       (precoInfo.pct ? " (de " + brl(precoInfo.base) + ", " + precoInfo.pct + "% off — " + precoInfo.rotulo + ")" : "") + "\n" +
     textoPagamento +
-    "Quero receber: " + data + ", no período da " + hora + "\n" +
+    retiradaTexto + "\n" +
     (foto ? "Foto da peça: " + foto + "\n" : "") +
     "\nPode confirmar meu pedido?";
   const whatsCliente = (document.getElementById("whatsCliente-"+i)||{}).value || "";
   salvarIdentidade(nomeCliente, whatsCliente.trim());
   registrarPedido({
     peca_nome: p.nome,
-    tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · retirada " + hora + " · " + rotuloForma),
+    tamanho: ((escolha.rotuloFaixa ? (escolha.rotulo||"") + " · " + escolha.rotuloFaixa : (escolha.rotulo||"")) + " · " +
+      (retiradaModo==="hoje" ? "retirar hoje" : retiradaModo==="combinar" ? "retirada a combinar" : "retirada " + hora) + " · " + rotuloForma),
     valor: precoInfo.final,
     cliente_nome: nomeCliente,
     cliente_whatsapp: whatsCliente.trim(),
-    retirada_em: campoData.value,
+    retirada_em: retiradaEm,
     status: "em-producao"
   });
   if(forma==="parcelado-vista"){
@@ -1125,11 +1145,26 @@ function estoquePorCorDaPeca(p){
   return lista.filter(c=>c && c.nome && c.estoque!=null)
     .map(c=>({nome:c.nome, hex:c.hex||"#b388d9", estoque:Math.max(0,Number(c.estoque)||0)}));
 }
+function estoquePorTamanhoDaPeca(p){
+  const d = detalhesDaPeca(p);
+  let lista = Array.isArray(d.estoquePorTamanho) ? d.estoquePorTamanho : [];
+  if(!lista.length && Array.isArray(d.tamanhosDisponiveis))
+    lista = d.tamanhosDisponiveis.map(tam=>({tamanho:tam, estoque:null}));
+  const ordem = ["PP","P","M","G","GG"];
+  return lista.filter(x=>x && x.tamanho)
+    .map(x=>({tamanho:String(x.tamanho),
+      estoque: x.estoque==null || x.estoque==="" ? null : Math.max(0,Number(x.estoque)||0)}))
+    .sort((a,b)=>ordem.indexOf(a.tamanho)-ordem.indexOf(b.tamanho));
+}
 function estoqueHtml(p){
   const e = estoqueDaPeca(p);
   const porCor = estoquePorCorDaPeca(p);
-  const detalheCor = porCor.length
-    ? `<p class="toque">Estoque por cor: ${porCor.map(c=>esc(c.nome)+" "+c.estoque).join(" · ")}</p>` : "";
+  const porTamanho = estoquePorTamanhoDaPeca(p);
+  const detalheTam = porTamanho.length
+    ? `<p class="toque">Tamanhos disponíveis: ${porTamanho.map(x=>esc(x.tamanho)+
+        (x.estoque!=null ? " — "+x.estoque+" unidades" : "")).join(" · ")}</p>` : "";
+  const detalheCor = (porCor.length
+    ? `<p class="toque">Estoque por cor: ${porCor.map(c=>esc(c.nome)+" "+c.estoque).join(" · ")}</p>` : "") + detalheTam;
   if(e===null) return detalheCor;
   if(e<=0) return `<p class="estoqueAviso">Sem peças em estoque no momento${atacadoDaPeca(p) ? " — mas você pode encomendar no atacado" : ""}</p>` + detalheCor;
   if(e===1) return `<p class="estoqueAviso">Só resta 1 em estoque</p>` + detalheCor;
@@ -1151,7 +1186,8 @@ function notaParcelamentoHtml(){
 function precoCardHtml(p, aPartir){
   const atacado = atacadoDaPeca(p);
   if(atacado && secaoAtual==="atacado")
-    return `<p class="preco">Atacado: ${atacado.faixas.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin).join(" · ")}` +
+    return `<p class="preco">Atacado: ${atacado.faixas.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin+
+      (f.prazoDias ? " (produção "+f.prazoDias+" dias)" : "")).join(" · ")}` +
       `<span class="precoNormalNota">preço normal a partir de ${brl(aPartir)} · pode misturar peças e cores</span>` +
       notaParcelamentoHtml() + `</p>`;
   const cupom = cupomGeralPara(p);
@@ -1743,7 +1779,8 @@ async function enviarAvaliacao(){
 function faixasDoItem(it){
   if(Array.isArray(it.faixasAtacado) && it.faixasAtacado.length)
     return it.faixasAtacado.filter(f=>f && Number(f.precoCada)>0)
-      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada)}))
+      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada),
+        prazoDias: f.prazoDias==null || f.prazoDias==="" ? null : Number(f.prazoDias)}))
       .sort((a,b)=>a.qtdMin-b.qtdMin);
   if(it.atacadoAtivo && Number(it.precoAtacado)>0)
     return [{qtdMin:6, precoCada:Number(it.precoAtacado)}];
@@ -1762,6 +1799,39 @@ function calcularSacolinha(itens){
     return {...it, qtd, faixasAtacado:faixas, faixaAplicada, usaAtacado, precoAplicado,
       totalItem: Math.round(precoAplicado*qtd*100)/100};
   });
+  // Produção: soma os dias de cada peça de encomenda distinta.
+  // Atacado: usa o prazo da faixa pela quantidade encomendada daquela peça
+  // (ex.: encomendar 10 tops na faixa de 10 = prazo escrito na faixa);
+  // abaixo da primeira faixa, proporcional a ela, ou o prazo da peça.
+  // Estoque/pronta entrega/promoção: 0 dias, pode retirar hoje.
+  const gruposEncomenda = {};
+  calculados.forEach(it=>{
+    const ehEncomenda = it.tipoAtacado==="encomenda" ||
+      (!it.tipoAtacado && it.secao==="sob-encomenda") ||
+      (!it.tipoAtacado && !["pronta-entrega","promocoes","atacado"].includes(it.secao||"") && Number(it.prazo)>0);
+    it.ehEncomenda = ehEncomenda;
+    it.ehPronta = !ehEncomenda;
+    if(!ehEncomenda) return;
+    const chave = String(it.pecaId!=null ? it.pecaId : it.nome);
+    if(!gruposEncomenda[chave]) gruposEncomenda[chave] = {qtd:0, faixas:it.faixasAtacado||[], prazo:Number(it.prazo)||0};
+    gruposEncomenda[chave].qtd += it.qtd;
+    gruposEncomenda[chave].prazo = Math.max(gruposEncomenda[chave].prazo, Number(it.prazo)||0);
+  });
+  let diasProducao = 0;
+  Object.values(gruposEncomenda).forEach(g=>{
+    const comPrazo = (g.faixas||[]).filter(f=>Number(f.prazoDias)>0);
+    let dias = 0;
+    if(comPrazo.length){
+      const faixa = comPrazo.filter(f=>g.qtd>=f.qtdMin).pop();
+      dias = faixa ? Number(faixa.prazoDias)
+        : Math.ceil(Number(comPrazo[0].prazoDias) * g.qtd / comPrazo[0].qtdMin);
+    }
+    if(!dias) dias = g.prazo;
+    diasProducao += dias;
+  });
+  diasProducao = Math.ceil(diasProducao*10)/10;
+  const temEncomenda = calculados.some(it=>it.ehEncomenda);
+  const temPronta = calculados.some(it=>it.ehPronta);
   const limites = [...new Set(calculados.flatMap(it=>
     (it.faixasAtacado||[]).map(f=>f.qtdMin)))].sort((a,b)=>a-b);
   const proximaFaixa = limites.find(q=>qtdAtacado<q) || null;
@@ -1770,6 +1840,7 @@ function calcularSacolinha(itens){
     itens: calculados,
     subtotal: Math.round(calculados.reduce((soma,it)=>soma+it.totalItem,0)*100)/100,
     qtdAtacado, atacadoAplicado, proximaFaixa,
+    diasProducao, temEncomenda, temPronta, tudoPronta: temPronta && !temEncomenda,
     primeiraFaixa: limites[0] || null,
     faltam: proximaFaixa ? proximaFaixa - qtdAtacado : 0,
     totalItens: calculados.reduce((soma,it)=>soma+it.qtd,0)
@@ -1790,7 +1861,8 @@ function atacadoDaPeca(p){
   const d = detalhesDaPeca(p);
   if(Array.isArray(d.faixasAtacado) && d.faixasAtacado.length){
     const faixas = d.faixasAtacado.filter(f=>f && Number(f.precoCada)>0)
-      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada)}))
+      .map(f=>({qtdMin:Number(f.qtdMin), precoCada:Number(f.precoCada),
+        prazoDias: f.prazoDias==null || f.prazoDias==="" ? null : Number(f.prazoDias)}))
       .sort((a,b)=>a.qtdMin-b.qtdMin);
     if(faixas.length) return {ativo:true, cadastro:!!d.atacadoCadastro,
       preco:faixas[0].precoCada, faixas};
@@ -1804,102 +1876,137 @@ function prazoEncomendaAtacado(p){
   if(d.prazoEncomenda!=null && d.prazoEncomenda!=="") return Number(d.prazoEncomenda)||0;
   return prazoGeral(p) || 0;
 }
+function opcoesTamanhoAtacadoHtml(p){
+  const porTamanho = estoquePorTamanhoDaPeca(p);
+  if(!porTamanho.length) return `<option value="">Tamanho único / medida</option>`;
+  return `<option value="">Escolhe o tamanho</option>` + porTamanho.map(x=>
+    `<option value="${esc(x.tamanho)}">${esc(x.tamanho)}${x.estoque!=null ? " — " + x.estoque + " unidades" : ""}</option>`).join("");
+}
+function opcoesCorAtacadoHtml(p, tipo){
+  const porCor = estoquePorCorDaPeca(p);
+  const cores = coresDaPeca(p);
+  if(tipo==="estoque" && porCor.length)
+    return `<option value="">Escolhe a cor</option>` + porCor.map(c=>
+      `<option value="${esc(c.nome)}">${esc(c.nome)} — ${c.estoque} em estoque</option>`).join("");
+  if(cores.length)
+    return `<option value="">Escolhe a cor</option>` +
+      cores.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("") +
+      `<option value="__outra">Outra cor (digitar)</option>`;
+  return `<option value="__outra">Digitar a cor</option>`;
+}
+function linhaAtacadoHtml(p, i, tipo){
+  const rotulo = tipo==="estoque" ? "Estoque" : "Encomenda";
+  return `<div class="linhaEncomendaAtacado linhaAtacado-${tipo}-${i}">
+    <label>Tamanho<select class="tamAtacado-${tipo}-${i}">${opcoesTamanhoAtacadoHtml(p)}</select></label>
+    <label>Cor (${rotulo.toLowerCase()})<select class="corAtacado-${tipo}-${i}">${opcoesCorAtacadoHtml(p,tipo)}</select></label>
+    <label>Outra cor (digite)<input type="text" class="corTextoAtacado-${tipo}-${i}" placeholder="Ex.: verde-musgo"></label>
+    <label>Quantidade<input type="number" class="qtdAtacado-${tipo}-${i}" min="0" value="0" inputmode="numeric"></label>
+  </div>`;
+}
+function adicionarLinhaAtacado(i, tipo){
+  const p = window._pecasVisiveis[i]; if(!p) return;
+  document.getElementById("linhasAtacado-"+tipo+"-"+i)
+    .insertAdjacentHTML("beforeend", linhaAtacadoHtml(p,i,tipo));
+}
+function adicionarLinhaEncomenda(i){ adicionarLinhaAtacado(i,"encomenda"); }
 function atacadoBoxHtml(p, i){
   const atacado = atacadoDaPeca(p);
   const porCor = estoquePorCorDaPeca(p);
-  const cores = coresDaPeca(p);
+  const porTamanho = estoquePorTamanhoDaPeca(p);
   const prazo = prazoEncomendaAtacado(p);
-  const estoqueHtmlBox = porCor.length
-    ? `<p><strong>Comprar do estoque</strong> — quantas de cada cor você quer?</p>` +
-      porCor.map(c=>`<div class="linhaCorAtacado">
-        <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${hexSeguro(c.hex)};border:1.5px solid #d8c6f0;vertical-align:-2px;margin-right:5px"></span><strong>${esc(c.nome)}</strong> — ${c.estoque} em estoque</span>
-        <label>Quantidade<input type="number" class="qtdEstoqueCor-${i}" data-cor="${esc(c.nome)}" data-estoque="${c.estoque}" min="0" max="${c.estoque}" value="0" inputmode="numeric" ${c.estoque===0?"disabled":""}></label>
-      </div>`).join("")
-    : (estoqueDaPeca(p)!==null
-      ? `<p><strong>Comprar do estoque</strong> — ${estoqueDaPeca(p)} em estoque no total.</p>
-         <div class="linhaQtdCor">
-           <label>Quantidade do estoque<input type="number" id="qtdEstoqueTotal-${i}" min="0" max="${estoqueDaPeca(p)}" value="0" inputmode="numeric"></label>
-           <label>Cor do estoque (digite)<input type="text" id="corEstoqueTotal-${i}" placeholder="Ex.: branca"></label>
-         </div>`
-      : `<p><strong>Comprar do estoque:</strong> chama no WhatsApp para confirmar as cores prontas, ou encomenda aqui embaixo.</p>`);
-  return `<p class="atacadoInfo"><strong>Preços do atacado</strong> (cada peça, misturando peças e cores, do estoque e de encomenda, na sacolinha):<br>${atacado.faixas.map(f=>"a partir de "+f.qtdMin+" peças: <strong>"+brl(f.precoCada)+" cada</strong>").join("<br>")}<br>Abaixo de ${atacado.faixas[0].qtdMin} peças de atacado, vale o preço normal.</p>
-    ${estoqueHtmlBox}
-    <p><strong>Encomendar no atacado</strong> — se a cor não estiver em estoque, ou você quiser mais peças, encomenda aqui${prazo ? " (prazo de " + textoPrazo(prazo) + ")" : ""}. Pode misturar: parte do estoque e parte de encomenda no mesmo pedido.</p>
-    <div id="linhasEncomenda-${i}">${linhaEncomendaAtacadoHtml(p,i)}</div>
-    <button type="button" class="btnOutraCor" onclick="adicionarLinhaEncomenda(${i})">+ Encomendar outra cor</button>
+  const infoTamanhos = porTamanho.length
+    ? `<p><strong>Tamanhos disponíveis:</strong> ${porTamanho.map(x=>esc(x.tamanho)+
+        (x.estoque!=null ? " — " + x.estoque + " unidades" : "")).join(" · ")}</p>` : "";
+  const infoCores = porCor.length
+    ? `<p><strong>Cores em estoque:</strong> ${porCor.map(c=>esc(c.nome)+" — "+c.estoque).join(" · ")}</p>` : "";
+  return `<p class="atacadoInfo"><strong>Preços do atacado</strong> (cada peça, misturando peças, tamanhos e cores, do estoque e de encomenda, na sacolinha):<br>${atacado.faixas.map(f=>"a partir de "+f.qtdMin+" peças: <strong>"+brl(f.precoCada)+" cada</strong>"+
+      (f.prazoDias ? " · prazo de produção de "+f.prazoDias+(Number(f.prazoDias)===1?" dia":" dias")+" na encomenda" : "")).join("<br>")}<br>Abaixo de ${atacado.faixas[0].qtdMin} peças de atacado, vale o preço normal.</p>
+    ${infoTamanhos}${infoCores}
+    <p><strong>Comprar do estoque</strong> — escolhe o tamanho, a cor e quantas unidades de cada um.
+      Peça do estoque pode <strong>retirar hoje mesmo</strong>, depois de embalada.</p>
+    <div id="linhasAtacado-estoque-${i}">${linhaAtacadoHtml(p,i,"estoque")}</div>
+    <button type="button" class="btnOutraCor" onclick="adicionarLinhaAtacado(${i},'estoque')">+ Outro tamanho / cor do estoque</button>
+    <p><strong>Encomendar no atacado</strong> — se o tamanho ou a cor não estiver em estoque, ou você quiser mais peças, encomenda aqui${prazo ? " (prazo geral de " + textoPrazo(prazo) + ")" : ""}.
+      O prazo de produção de cada faixa está nos preços acima. Pode misturar: parte do estoque e parte de encomenda no mesmo pedido.</p>
+    <div id="linhasAtacado-encomenda-${i}">${linhaAtacadoHtml(p,i,"encomenda")}</div>
+    <button type="button" class="btnOutraCor" onclick="adicionarLinhaAtacado(${i},'encomenda')">+ Encomendar outro tamanho / cor</button>
     <button type="button" class="botaoSacolinha" onclick="adicionarAtacadoSacolinha(${i})">Adicionar à sacolinha</button>`;
-}
-function linhaEncomendaAtacadoHtml(p, i){
-  const cores = coresDaPeca(p);
-  return `<div class="linhaEncomendaAtacado">
-    <label>Cor da encomenda<select class="corEncomendaSel-${i}">
-      <option value="">Escolhe a cor</option>
-      ${cores.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")}
-      <option value="__outra">Outra cor (digitar)</option>
-    </select></label>
-    <label>Outra cor (digite)<input type="text" class="corEncomendaTexto-${i}" placeholder="Ex.: verde-musgo"></label>
-    <label>Quantidade<input type="number" class="qtdEncomenda-${i}" min="0" value="0" inputmode="numeric"></label>
-  </div>`;
-}
-function adicionarLinhaEncomenda(i){
-  const p = window._pecasVisiveis[i]; if(!p) return;
-  document.getElementById("linhasEncomenda-"+i)
-    .insertAdjacentHTML("beforeend", linhaEncomendaAtacadoHtml(p,i));
 }
 function adicionarAtacadoSacolinha(i){
   const p = window._pecasVisiveis[i]; if(!p) return;
   const atacado = atacadoDaPeca(p); if(!atacado) return;
   const escolha = escolhaAtual(i);
-  const opcao = [escolha.rotulo, escolha.rotuloFaixa].filter(Boolean).join(" · ");
   const foto = fotosDaPeca(p)[0] || "";
+  const porCor = estoquePorCorDaPeca(p);
+  const porTamanho = estoquePorTamanhoDaPeca(p);
   const linhas = [];
-  document.querySelectorAll(".qtdEstoqueCor-"+i).forEach(campo=>{
-    const qtd = Math.max(0, Math.floor(Number(campo.value)||0));
-    if(qtd>0) linhas.push({tipo:"estoque", cor:campo.dataset.cor, qtd,
-      estoqueCor:Number(campo.dataset.estoque)});
-  });
-  const campoTotal = document.getElementById("qtdEstoqueTotal-"+i);
-  if(campoTotal && Number(campoTotal.value)>0){
-    linhas.push({tipo:"estoque", qtd:Math.floor(Number(campoTotal.value)),
-      cor:((document.getElementById("corEstoqueTotal-"+i)||{}).value||"").trim(),
-      estoqueCor:estoqueDaPeca(p)});
-  }
-  const sels = document.querySelectorAll(".corEncomendaSel-"+i);
-  const textos = document.querySelectorAll(".corEncomendaTexto-"+i);
-  const qtds = document.querySelectorAll(".qtdEncomenda-"+i);
-  qtds.forEach((campo,idx)=>{
-    const qtd = Math.max(0, Math.floor(Number(campo.value)||0));
-    if(qtd<=0) return;
-    const sel = sels[idx] ? sels[idx].value : "";
-    const cor = (sel && sel!=="__outra") ? sel : ((textos[idx]||{}).value||"").trim();
-    linhas.push({tipo:"encomenda", cor, qtd, estoqueCor:null});
+  ["estoque","encomenda"].forEach(tipo=>{
+    const tams = document.querySelectorAll(".tamAtacado-"+tipo+"-"+i);
+    const sels = document.querySelectorAll(".corAtacado-"+tipo+"-"+i);
+    const textos = document.querySelectorAll(".corTextoAtacado-"+tipo+"-"+i);
+    const qtds = document.querySelectorAll(".qtdAtacado-"+tipo+"-"+i);
+    qtds.forEach((campo,idx)=>{
+      const qtd = Math.max(0, Math.floor(Number(campo.value)||0));
+      if(qtd<=0) return;
+      const sel = sels[idx] ? sels[idx].value : "";
+      const cor = (sel && sel!=="__outra") ? sel : ((textos[idx]||{}).value||"").trim();
+      const tamanho = tams[idx] ? tams[idx].value : "";
+      const corInfo = porCor.find(c=>c.nome.toLowerCase()===String(cor).toLowerCase());
+      const tamInfo = porTamanho.find(x=>x.tamanho===tamanho);
+      linhas.push({tipo, cor, tamanho, qtd,
+        estoqueCor: tipo==="estoque" && corInfo ? corInfo.estoque : null,
+        estoqueTamanho: tipo==="estoque" && tamInfo ? tamInfo.estoque : null});
+    });
   });
   if(!linhas.length){
-    alert("Coloca a quantidade de pelo menos uma cor, do estoque ou da encomenda."); return;
+    alert("Coloca a quantidade de pelo menos um tamanho/cor, do estoque ou da encomenda."); return;
   }
-  if(linhas.some(l=>l.tipo==="encomenda" && !l.cor)){
-    alert("Escolhe ou digita a cor da encomenda."); return;
+  if(porTamanho.length && linhas.some(l=>!l.tamanho)){
+    alert("Escolhe o tamanho de cada linha que você colocou quantidade."); return;
   }
-  for(const l of linhas){
-    if(l.tipo!=="estoque" || l.estoqueCor==null) continue;
-    const jaNaSacolinha = SACOLINHA
-      .filter(it=>it.nome===p.nome && it.tipoAtacado==="estoque" &&
-        (it.corEscolhida||"").toLowerCase()===String(l.cor||"").toLowerCase())
-      .reduce((soma,it)=>soma+(Number(it.qtd)||0),0);
-    if(jaNaSacolinha + l.qtd > l.estoqueCor){
-      alert("Da cor " + (l.cor||"escolhida") + " só tem " + l.estoqueCor +
+  if(linhas.some(l=>!l.cor)){
+    alert("Escolhe ou digita a cor de cada linha que você colocou quantidade."); return;
+  }
+  // Limites do estoque por cor e por tamanho, somando linhas novas + sacolinha
+  const somaPor = (chaveFn, filtroCart)=>{
+    const mapa = {};
+    linhas.filter(l=>l.tipo==="estoque").forEach(l=>{
+      const k = chaveFn(l); if(k) mapa[k] = (mapa[k]||0) + l.qtd;
+    });
+    SACOLINHA.filter(it=>it.nome===p.nome && it.tipoAtacado==="estoque").forEach(it=>{
+      const k = filtroCart(it); if(k && mapa[k]!=null) mapa[k] += Number(it.qtd)||0;
+    });
+    return mapa;
+  };
+  const somaCor = somaPor(l=>String(l.cor).toLowerCase(),
+    it=>String(it.corEscolhida||"").toLowerCase());
+  for(const c of porCor){
+    if(somaCor[c.nome.toLowerCase()] > c.estoque){
+      alert("Da cor " + c.nome + " só tem " + c.estoque +
         " em estoque. Ajusta a quantidade ou encomenda o restante."); return;
     }
   }
+  const somaTam = somaPor(l=>l.tamanho, it=>it.tamanhoAtacado||"");
+  for(const x of porTamanho){
+    if(x.estoque!=null && somaTam[x.tamanho] > x.estoque){
+      alert("Do tamanho " + x.tamanho + " só tem " + x.estoque +
+        " unidades em estoque. Ajusta a quantidade ou encomenda o restante."); return;
+    }
+  }
   linhas.forEach(l=>{
-    const chaveItem = [chavePeca(p), opcao, l.tipo, String(l.cor||"").toLowerCase()].join("|");
+    const opcao = [l.tamanho ? "Tamanho " + l.tamanho : "",
+      escolha.rotuloFaixa].filter(Boolean).join(" · ");
+    const chaveItem = [chavePeca(p), opcao, l.tipo,
+      String(l.cor||"").toLowerCase()].join("|");
     const existente = SACOLINHA.find(it=>it.chaveItem===chaveItem);
     if(existente){ existente.qtd = (Number(existente.qtd)||0) + l.qtd; return; }
     SACOLINHA.push({
       chaveItem, pecaId: p.id!=null ? p.id : null, nome: p.nome,
       categoria: p.categoria || "", secao: "atacado", opcao,
+      tamanhoAtacado: l.tamanho || "",
       corEscolhida: l.cor || "", corDigitada: "", qtd: l.qtd,
       tipoAtacado: l.tipo, estoqueCor: l.estoqueCor,
+      estoqueTamanho: l.estoqueTamanho,
       precoUnitario: escolha.precoCada!=null ? escolha.precoCada : escolha.preco,
       atacadoAtivo: true, precoAtacado: atacado.preco, faixasAtacado: atacado.faixas,
       estoque: estoqueDaPeca(p), foto,
@@ -1912,8 +2019,11 @@ function adicionarAtacadoSacolinha(i){
   const feedback = document.getElementById("feedbackSacolinha-"+i);
   if(feedback){
     feedback.textContent = "Adicionado à sacolinha: " +
-      linhas.map(l=>l.qtd+" "+(l.cor||"")+" ("+(l.tipo==="estoque"?"estoque":"encomenda")+")").join(", ") +
+      linhas.map(l=>l.qtd+" "+(l.tamanho?l.tamanho+" ":"")+(l.cor||"")+
+        " ("+(l.tipo==="estoque"?"estoque":"encomenda")+")").join(", ") +
       ". " + textoProgressoAtacado(calc) +
+      (calc.diasProducao ? " Para produzir a parte de encomenda preciso de " +
+        calc.diasProducao + (calc.diasProducao===1?" dia":" dias") + "." : "") +
       " Abra a Sacolinha no menu para finalizar tudo junto.";
   }
 }
@@ -2075,7 +2185,7 @@ function adicionarSacolinha(i){
 }
 function capturarFormSacolinha(){
   const f = window._sacForm || {};
-  ["sacNome","sacWhats","sacData","sacPeriodo","sacForma","sacEntrada",
+  ["sacNome","sacWhats","sacData","sacPeriodo","sacForma","sacEntrada","sacRetirada",
    "sacParcelas","sacRitmo","sacCupom"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) f[id] = el.value;
@@ -2135,7 +2245,7 @@ function mostrarSacolinha(){
   }
   const t = totaisSacolinha();
   const calc = t.calc;
-  const maiorPrazo = Math.max.apply(null, SACOLINHA.map(it=>Number(it.prazo)||0).concat([0]));
+  const maiorPrazo = calc.diasProducao || 0;
   const dataPadrao = form.sacData && form.sacData >= dataMinima(maiorPrazo) &&
     !DIAS_FECHADOS.has(form.sacData) ? form.sacData : primeiraDataLivre(maiorPrazo);
   const entradas = entradasParcelado();
@@ -2148,7 +2258,7 @@ function mostrarSacolinha(){
       ? `<s>${brl(it.precoUnitario)}</s> <strong>${brl(it.precoAplicado)} cada</strong>
          <span class="categoria">atacado a partir de ${it.faixaAplicada.qtdMin} peças</span>`
       : `<strong>${brl(it.precoAplicado)} cada</strong>` +
-        ((it.faixasAtacado||[]).length ? ` <span class="precoNormalNota">no atacado: ${it.faixasAtacado.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin).join(" · ")}</span>` : "");
+        ((it.faixasAtacado||[]).length ? ` <span class="precoNormalNota">no atacado: ${it.faixasAtacado.map(f=>brl(f.precoCada)+" cada a partir de "+f.qtdMin+(f.prazoDias?" · produção "+f.prazoDias+" dias":"")).join(" · ")}</span>` : "");
     return `<div class="itemSacolinha">
       ${it.foto ? `<img src="${esc(it.foto)}" alt="${esc(it.nome)}">` : ""}
       <div class="dadosItem">
@@ -2157,6 +2267,7 @@ function mostrarSacolinha(){
         ${corTexto ? `<p>${corTexto}</p>` : ""}
         ${it.tipoAtacado ? `<p><span class="rotuloTipoAtacado">${it.tipoAtacado==="estoque" ? "Do estoque" : "Encomenda no atacado" + (it.prazo ? " · " + textoPrazo(it.prazo) : "")}</span></p>` : ""}
         <p>${precoHtml}</p>
+        ${it.tipoAtacado==="estoque" && it.estoqueTamanho!==null && it.estoqueTamanho!==undefined ? `<p class="toque">${esc(it.tamanhoAtacado||"")} — ${esc(it.estoqueTamanho)} unidades em estoque neste tamanho</p>` : ""}
         ${it.tipoAtacado==="estoque" && it.estoqueCor!==null && it.estoqueCor!==undefined ? `<p class="toque">${esc(it.estoqueCor)} em estoque nesta cor</p>`
           : it.tipoAtacado!=="encomenda" && it.estoque!==null && it.estoque!==undefined ? `<p class="toque">${esc(it.estoque)} em estoque</p>` : ""}
         <div class="controlesQtd">
@@ -2180,9 +2291,26 @@ function mostrarSacolinha(){
     <label>Seu WhatsApp (para avisarmos do pedido e das parcelas)
       <input type="tel" id="sacWhats" placeholder="Ex.: (98) 99999-9999"
       autocomplete="tel" value="${esc(form.sacWhats || whatsSalvo())}"></label>
-    <label>Data para receber<input type="date" id="sacData" min="${dataMinima(maiorPrazo)}"
+    ${calc.tudoPronta ? `
+    <div class="atacadoInfo"><strong>Suas peças estão prontas</strong> (pronta entrega, promoção ou estoque do atacado):
+      você pode <strong>retirar hoje mesmo</strong>, assim que eu embalar seu pedido, escolher outro dia
+      ou combinar a retirada pelo WhatsApp.</div>
+    <label>Como você quer retirar?
+      <select id="sacRetirada" onchange="atualizarRetiradaSacolinha()">
+        <option value="hoje"${!form.sacRetirada||form.sacRetirada==="hoje"?" selected":""}>Retirar hoje mesmo</option>
+        <option value="data"${form.sacRetirada==="data"?" selected":""}>Escolher a data da retirada</option>
+        <option value="combinar"${form.sacRetirada==="combinar"?" selected":""}>Combinar pelo WhatsApp</option>
+      </select></label>` : calc.temEncomenda ? `
+    <div class="atacadoInfo"><strong>Para produzir sua encomenda preciso de ${calc.diasProducao} ${calc.diasProducao===1?"dia":"dias"}.</strong>
+      Selecione a data que você quer receber no calendário abaixo.
+      ${calc.temPronta ? "A parte pronta (estoque/pronta entrega) já pode ser retirada hoje mesmo, ou tudo junto na data da encomenda — combina comigo no WhatsApp." : ""}</div>
+    <input type="hidden" id="sacRetirada" value="data">` : `
+    <input type="hidden" id="sacRetirada" value="data">`}
+    <div id="sacDataBox">
+    <label>${calc.tudoPronta ? "Data da retirada" : "Data para receber"}<input type="date" id="sacData" min="${dataMinima(maiorPrazo)}"
       value="${dataPadrao}" onchange="validarDataSacolinha(${maiorPrazo})"></label>
-    <p class="ajudaNome">${esc(proximaVagaTexto())}. Dias com a agenda fechada não podem ser escolhidos.</p>
+    <p class="ajudaNome">${calc.temEncomenda ? esc(proximaVagaTexto()) + ". " : ""}Dias com a agenda fechada não podem ser escolhidos.</p>
+    </div>
     <label>Retirada: manhã, tarde ou noite?
       <select id="sacPeriodo">
         <option value="manhã"${form.sacPeriodo==="manhã"?" selected":""}>Manhã</option>
@@ -2225,6 +2353,13 @@ function mostrarSacolinha(){
     <a class="pedir" href="#" onclick="finalizarSacolinha();return false;">Finalizar sacolinha no WhatsApp</a>
   </div>`;
   atualizarCheckoutSacolinha();
+  atualizarRetiradaSacolinha();
+}
+function atualizarRetiradaSacolinha(){
+  const sel = document.getElementById("sacRetirada");
+  const box = document.getElementById("sacDataBox");
+  if(sel && box) box.hidden = sel.value!=="data";
+  capturarFormSacolinha();
 }
 function validarDataSacolinha(maiorPrazo){
   const campo = document.getElementById("sacData");
@@ -2366,9 +2501,12 @@ function finalizarSacolinha(){
     return;
   }
   const campoData = document.getElementById("sacData");
-  if(!campoData.value || campoData.value < campoData.min || DIAS_FECHADOS.has(campoData.value)){
+  const retiradaModo = (document.getElementById("sacRetirada")||{}).value || "data";
+  const t0 = totaisSacolinha();
+  if(retiradaModo==="data" &&
+     (!campoData.value || campoData.value < campoData.min || DIAS_FECHADOS.has(campoData.value))){
     alert("Escolhe um dia com a agenda aberta.");
-    campoData.value = primeiraDataLivre(0);
+    campoData.value = primeiraDataLivre(t0.calc.diasProducao || 0);
     return;
   }
   const periodo = document.getElementById("sacPeriodo").value;
@@ -2380,6 +2518,13 @@ function finalizarSacolinha(){
   const t = totaisSacolinha();
   const data = new Date(campoData.value + "T12:00:00")
     .toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+  const hojeIso = isoLocal(new Date());
+  const retiradaTexto = retiradaModo==="hoje"
+    ? "Retirada: hoje mesmo, assim que embalar meu pedido, no período da " + periodo
+    : retiradaModo==="combinar"
+      ? "Retirada: quero combinar o dia pelo WhatsApp (período da " + periodo + ")"
+      : "Quero receber: " + data + ", no período da " + periodo;
+  const retiradaEm = retiradaModo==="hoje" ? hojeIso : campoData.value;
   let textoPagamento = "Pagamento: " + rotuloForma + "\n";
   if(forma==="pix") textoPagamento += CONFIG_LOJA.pix
     ? "Vou pagar no Pix e mandar o comprovante aqui.\n"
@@ -2407,7 +2552,9 @@ function finalizarSacolinha(){
       (it.corDigitada && it.corEscolhida && it.corDigitada!==it.corEscolhida
         ? " (cor escolhida no site: " + it.corEscolhida + ")" : "") +
       " — " + it.qtd + " × " + brl(it.precoAplicado) + " = " + brl(it.totalItem) +
-      (it.usaAtacado ? " (atacado a partir de " + it.faixaAplicada.qtdMin + " peças)" : "");
+      (it.usaAtacado ? " (atacado a partir de " + it.faixaAplicada.qtdMin + " peças" +
+        (it.tipoAtacado==="encomenda" && it.faixaAplicada.prazoDias
+          ? ", produção de " + it.faixaAplicada.prazoDias + " dias nesta faixa" : "") + ")" : "");
   }).join("\n");
   const texto = "Oi, Amor em Crochê! Meu nome é " + nome +
     " e quero finalizar minha sacolinha:\n\n" + linhasItens + "\n\n" +
@@ -2416,7 +2563,13 @@ function finalizarSacolinha(){
     (t.descontoPct ? "Desconto (" + t.rotuloDesconto + "): −" + brl(t.descontoPct) + "\n" : "") +
     (t.descontoVale ? "Vale-presente " + t.valeCodigo + ": −" + brl(t.descontoVale) + "\n" : "") +
     "Total: " + brl(t.total) + "\n" + textoPagamento +
-    "Quero receber: " + data + ", no período da " + periodo + "\n" +
+    (t.calc.temEncomenda
+      ? "Para produzir minha encomenda você precisa de " + t.calc.diasProducao +
+        (t.calc.diasProducao===1 ? " dia" : " dias") + ".\n" : "") +
+    (t.calc.tudoPronta ? "Minhas peças estão prontas.\n" : "") +
+    (t.calc.temPronta && t.calc.temEncomenda
+      ? "A parte pronta pode ser retirada hoje mesmo, ou tudo junto na data da encomenda.\n" : "") +
+    retiradaTexto + "\n" +
     "\nPode confirmar meu pedido?";
   salvarIdentidade(nome, whats);
   t.calc.itens.forEach(it=>{
@@ -2425,12 +2578,15 @@ function finalizarSacolinha(){
       peca_nome: it.nome,
       tamanho: [it.opcao, it.qtd + " un.", cor ? "cor " + cor : "",
         it.tipoAtacado ? (it.tipoAtacado==="estoque" ? "estoque" : "encomenda") : "",
-        it.usaAtacado ? "atacado" : "", "retirada " + periodo, rotuloForma]
+        it.usaAtacado ? "atacado" : "",
+        retiradaModo==="hoje" ? "retirar hoje" : retiradaModo==="combinar" ? "retirada a combinar" : "retirada " + periodo,
+        t.calc.diasProducao ? "produção " + t.calc.diasProducao + " dias" : "",
+        rotuloForma]
         .filter(Boolean).join(" · "),
       valor: t.calc.subtotal>0
         ? Math.round(it.totalItem * t.total / t.calc.subtotal * 100)/100 : it.totalItem,
       cliente_nome: nome, cliente_whatsapp: whats,
-      retirada_em: campoData.value, status: "em-producao"
+      retirada_em: retiradaEm, status: "em-producao"
     });
   });
   if(forma==="parcelado-vista" && plano){
