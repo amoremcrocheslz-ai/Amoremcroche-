@@ -595,8 +595,8 @@
         <strong>nunca é pedida às clientes</strong> no site. Se você definir uma senha, o painel
         passa a pedi-la toda vez que for aberto. Para trocar, escreve a nova senha e salva;
         para não pedir mais, apaga o campo (ou toca em Remover senha) e salva.</p>
-      <label>Senha do painel
-        <input id="cfgPin" type="password" autocomplete="new-password"
+      <label>PIN do painel (só números)
+        <input id="cfgPin" inputmode="numeric" pattern="[0-9]*" autocomplete="off" type="password" autocomplete="new-password"
           placeholder="Deixa vazio para o painel não pedir senha"></label>
       <button type="button" onclick="removerSenhaPainel()">Remover senha</button>
     </div>
@@ -1947,7 +1947,7 @@ async function salvarConfiguracoes(){
       pct:numero($("cfgAnivPct").value)||15})],
     ["sobre", $("cfgSobre").value], ["comoFunciona", $("cfgComoFunciona").value],
     ["cuidados", $("cfgCuidados").value], ["faq", $("cfgFaq").value],
-    ["pinPainel", $("cfgPin").value.trim()]
+    ["pinPainel", $("cfgPin").value.replace(/\D/g,"")]
   ];
   if($("cfgValeValores").value.trim()) pares.push(["valeValores", $("cfgValeValores").value.trim()]);
   for(const [chave, valor] of pares){
@@ -1962,9 +1962,9 @@ async function verificarPin(){
     const { data } = await sb.from("configuracoes").select("*").eq("chave","pinPainel").maybeSingle();
     const pin = data && data.valor ? String(data.valor).trim() : "";
     if(pin && sessionStorage.getItem("pinPainelOk") !== pin){
-      const digitado = prompt("Senha do painel");
-      if(String(digitado||"").trim() !== pin){
-        document.body.innerHTML = "<main><h1>Painel da Amor em Crochê 💜</h1><p>Senha não confere. Recarrega a página para tentar de novo.</p></main>";
+      const digitado = prompt("PIN do painel (só números)");
+      if(String(digitado||"").replace(/\D/g,"") !== pin.replace(/\D/g,"")){
+        document.body.innerHTML = "<main><h1>Painel da Amor em Crochê 💜</h1><p>PIN não confere. Recarrega a página para tentar de novo.</p></main>";
         return false;
       }
       sessionStorage.setItem("pinPainelOk", pin);
