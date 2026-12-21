@@ -785,6 +785,7 @@ function mostrar(){
           ${p.medida ? `<p><strong>Medida:</strong> ${esc(p.medida)}</p>` : ""}`) : ""}
         ${acordeao("Data para receber", `
           <label>Quando você deseja receber a peça?</label>
+          <p class="ajudaNome">${esc(proximaVagaTexto())}</p>
           <div class="calendario" id="calendario-${i}"></div>
           <input type="hidden" id="data-${i}" min="${dataMinima(primeira.prazo)}" value="${dataInicial}">
           <label>Retirada: manhã, tarde ou noite?
@@ -1940,9 +1941,7 @@ function atualizarFaixaInfo(){
   const faixa = document.getElementById("faixaInfo");
   if(!faixa) return;
   let html = "";
-  if(secaoAtual==="sob-encomenda"){
-    html = esc(proximaVagaTexto());
-  } else if(secaoAtual==="atacado"){
+  if(secaoAtual==="atacado"){
     const calc = calcularSacolinha(SACOLINHA);
     html = esc(CONFIG_LOJA.textoAtacado || TEXTO_ATACADO_PADRAO).replace(/\n/g,"<br>") +
       (calc.qtdAtacado ? "<br>" + esc(textoProgressoAtacado(calc)) : "");
