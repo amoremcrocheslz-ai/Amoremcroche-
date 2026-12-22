@@ -4,7 +4,7 @@ window.LOJA = {
   nome: "Amor em Crochê",
   instagram: "@amoremcroche_slz",
   lema: "Feito com a mão e com o coração",
-  whatsapp: "5598985465989", // (98) 98546-5989
+  whatsapp: "5598985465689", // (98) 98546-5689
   // Preencher depois, com a Chayanne confirmando:
   pixChave: "",              // chave Pix (ainda não informada)
   infinitepayLink: "",       // link de pagamento / Checkout Integrado (ainda não ativado)

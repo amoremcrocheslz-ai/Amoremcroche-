@@ -441,6 +441,22 @@
     </div>
     <button onclick="salvarAgenda()">Salvar agenda</button>
     <p id="msgAgenda"></p>
+    <hr>
+    <h3>Minha agenda de controle</h3>
+    <p>Anota o que você tem para fazer: produzir peça de tal dia a tal dia, comprar material, entregar encomenda. Escolhe a cor pela urgência e marca concluído no checklist.</p>
+    <label>O que fazer<input id="tarefaTitulo" placeholder="Ex.: Produzir top da cliente Maria / Comprar linha"></label>
+    <label>De<input type="date" id="tarefaInicio"></label>
+    <label>Até<input type="date" id="tarefaFim"></label>
+    <label>Cor / urgência<select id="tarefaCor">
+      <option value="#e5484d">Vermelho — urgente</option>
+      <option value="#f5a623">Laranja — atenção</option>
+      <option value="#7b4fa6" selected>Lilás — normal</option>
+      <option value="#30a46c">Verde — tranquilo</option>
+      <option value="#0091ff">Azul — comprar material</option>
+    </select></label>
+    <button onclick="adicionarTarefaAgenda()">Adicionar na agenda</button>
+    <h3>Checklist</h3>
+    <div id="listaTarefasAgenda"></div>
   </section>
 
   <section class="cartao" id="parceladoVista" hidden>
@@ -2257,6 +2273,29 @@ carregarConfiguracoes();
 desenharCoresRapidas();
 desenharPaletaInsp();
 listar(); listarPedidos(); listarClientes(); carregarAgenda(); carregarCategorias(); carregarLogo(); listarInspiracoes();
+</script>
+
+<script>
+function tarefasAgenda(){ try{return JSON.parse(localStorage.getItem("amorAgendaTarefas")||"[]")}catch(e){return[]} }
+function salvarTarefasAgenda(t){ localStorage.setItem("amorAgendaTarefas",JSON.stringify(t)); }
+function mostrarTarefasAgenda(){
+  const box=document.getElementById("listaTarefasAgenda"); if(!box) return;
+  const t=tarefasAgenda().sort((a,b)=>(a.inicio||"").localeCompare(b.inicio||""));
+  box.innerHTML=t.length?t.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;border-left:8px solid ${x.cor};padding:8px;margin:6px 0;background:#fff;border-radius:8px">
+    <input type="checkbox" ${x.feito?"checked":""} onchange="concluirTarefaAgenda(${i},this.checked)">
+    <span style="${x.feito?"text-decoration:line-through;opacity:.6":""}"><strong>${x.titulo}</strong><br>${x.inicio||""}${x.fim&&x.fim!==x.inicio?" até "+x.fim:""}${x.feito?" — concluído":""}</span>
+    <button type="button" onclick="apagarTarefaAgenda(${i})">Apagar</button></label>`).join(""):"<p>Nenhuma tarefa ainda.</p>";
+}
+function adicionarTarefaAgenda(){
+  const titulo=document.getElementById("tarefaTitulo").value.trim();
+  if(!titulo){alert("Escreve o que você tem para fazer.");return;}
+  const t=tarefasAgenda();
+  t.push({titulo,inicio:document.getElementById("tarefaInicio").value,fim:document.getElementById("tarefaFim").value,cor:document.getElementById("tarefaCor").value,feito:false});
+  salvarTarefasAgenda(t); document.getElementById("tarefaTitulo").value=""; mostrarTarefasAgenda();
+}
+function concluirTarefaAgenda(i,feito){const t=tarefasAgenda().sort((a,b)=>(a.inicio||"").localeCompare(b.inicio||"")); if(t[i])t[i].feito=feito; salvarTarefasAgenda(t); mostrarTarefasAgenda();}
+function apagarTarefaAgenda(i){const t=tarefasAgenda().sort((a,b)=>(a.inicio||"").localeCompare(b.inicio||"")); t.splice(i,1); salvarTarefasAgenda(t); mostrarTarefasAgenda();}
+document.addEventListener("DOMContentLoaded",mostrarTarefasAgenda);
 </script>
 </body>
 </html>

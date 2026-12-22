@@ -1272,15 +1272,18 @@ function atualizarPagamento(i){
   parcBox.hidden = forma!=="parcelado-vista";
   if(forma==="pix"){
     if(CONFIG_LOJA.pix){
-      const codigo = gerarPixCopiaECola(CONFIG_LOJA.pix, preco.final);
+      const pecaPix = window._pecasVisiveis[i];
+      const ehProntaPix = ["pronta-entrega","promocoes"].includes(pecaPix.secao||"");
+      const valorPix = ehProntaPix ? preco.final : Math.round(preco.final*50)/100;
+      const codigo = gerarPixCopiaECola(CONFIG_LOJA.pix, valorPix);
       window._pixCodigos = window._pixCodigos || {};
       window._pixCodigos[i] = codigo;
       pixBox.innerHTML =
-        `<p><strong>Pix copia e cola — ${brl(preco.final)}</strong>` +
+        `<p><strong>Pix copia e cola — ${brl(valorPix)}</strong>` + (ehProntaPix ? " (valor total, pronta entrega)" : " (50% de entrada da encomenda; o restante na entrega)") +
         (preco.pct ? ` <span>(já com ${preco.pct}% de desconto)</span>` : "") +
         (CONFIG_LOJA.pixNome ? `<br>Recebedor: ${esc(CONFIG_LOJA.pixNome)}` : "") + `</p>
          <textarea class="pixCodigo" readonly rows="3" onclick="this.select()">${esc(codigo)}</textarea>
-         <button type="button" class="copiarPix" onclick="copiarPixCodigo(${i})">Copiar código Pix de ${brl(preco.final)}</button>
+         <button type="button" class="copiarPix" onclick="copiarPixCodigo(${i})">Copiar código Pix de ${brl(valorPix)}</button>
          <p class="pixChave">Chave Pix: ${esc(CONFIG_LOJA.pix)}</p>
          <div class="comprovanteAviso">Depois de pagar, manda o comprovante no WhatsApp para confirmarmos seu pedido</div>`;
     } else {
@@ -2380,14 +2383,18 @@ function atualizarCheckoutSacolinha(){
   document.getElementById("sacParceladoBox").hidden = forma!=="parcelado-vista";
   if(forma==="pix"){
     if(CONFIG_LOJA.pix){
-      const codigo = gerarPixCopiaECola(CONFIG_LOJA.pix, t.total);
+      const subPronta = t.calc.itens.filter(it=>it.ehPronta).reduce((a,it)=>a+it.totalItem,0);
+      const subEncomenda = t.calc.itens.filter(it=>it.ehEncomenda).reduce((a,it)=>a+it.totalItem,0);
+      const fracaoAgora = t.calc.subtotal>0 ? (subPronta + subEncomenda/2)/t.calc.subtotal : 1;
+      const valorPix = Math.round(t.total*fracaoAgora*100)/100;
+      const codigo = gerarPixCopiaECola(CONFIG_LOJA.pix, valorPix);
       window._pixSacolinha = codigo;
       pixBox.innerHTML =
-        `<p><strong>Pix copia e cola — ${brl(t.total)}</strong>` +
+        `<p><strong>Pix copia e cola — ${brl(valorPix)}</strong>` + (subEncomenda>0 ? (subPronta>0 ? " (pronta entrega integral + 50% da encomenda; restante na entrega)" : " (50% de entrada da encomenda; o restante na entrega)") : " (valor total, pronta entrega)") +
         ((t.descontoPct || t.descontoVale) ? ` <span>(já com o desconto aplicado)</span>` : "") +
         (CONFIG_LOJA.pixNome ? `<br>Recebedor: ${esc(CONFIG_LOJA.pixNome)}` : "") + `</p>
          <textarea class="pixCodigo" readonly rows="3" onclick="this.select()">${esc(codigo)}</textarea>
-         <button type="button" class="copiarPix" onclick="copiarTextoSimples(window._pixSacolinha,'Código Pix copiado. Cola no seu banco que o valor já aparece certinho.')">Copiar código Pix de ${brl(t.total)}</button>
+         <button type="button" class="copiarPix" onclick="copiarTextoSimples(window._pixSacolinha,'Código Pix copiado. Cola no seu banco que o valor já aparece certinho.')">Copiar código Pix de ${brl(valorPix)}</button>
          <p class="pixChave">Chave Pix: ${esc(CONFIG_LOJA.pix)}</p>
          <div class="comprovanteAviso">Depois de pagar, manda o comprovante no WhatsApp para confirmarmos seu pedido</div>`;
     } else {
